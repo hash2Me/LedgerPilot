@@ -5,6 +5,7 @@ import { withAuth } from "next-auth/middleware";
  * Unauthenticated users are redirected to /login.
  */
 export default withAuth({
+  secret: process.env.NEXTAUTH_SECRET || "ledgerpilot-super-secret-jwt-key-2026-development",
   pages: {
     signIn: "/login",
   },

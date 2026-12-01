@@ -129,6 +129,45 @@ export default function LoginPage() {
           </button>
         </form>
 
+        <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs">
+          <p className="font-semibold text-slate-700 mb-2">⚡ Quick Fill Demo Credentials:</p>
+          <div className="flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("partner@apexcpa.com");
+                setPassword("Password123!");
+              }}
+              className="flex items-center justify-between rounded bg-white px-2.5 py-1.5 border border-slate-200 text-left hover:border-blue-500 hover:bg-blue-50 transition-colors"
+            >
+              <span className="font-medium text-slate-800">Admin Partner CPA</span>
+              <span className="text-slate-400 font-mono">partner@apexcpa.com</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("accountant@apexcpa.com");
+                setPassword("Password123!");
+              }}
+              className="flex items-center justify-between rounded bg-white px-2.5 py-1.5 border border-slate-200 text-left hover:border-blue-500 hover:bg-blue-50 transition-colors"
+            >
+              <span className="font-medium text-slate-800">Staff Accountant</span>
+              <span className="text-slate-400 font-mono">accountant@apexcpa.com</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("alex@nexusdynamics.io");
+                setPassword("Password123!");
+              }}
+              className="flex items-center justify-between rounded bg-white px-2.5 py-1.5 border border-slate-200 text-left hover:border-blue-500 hover:bg-blue-50 transition-colors"
+            >
+              <span className="font-medium text-slate-800">Client Portal User</span>
+              <span className="text-slate-400 font-mono">alex@nexusdynamics.io</span>
+            </button>
+          </div>
+        </div>
+
         <p className="mt-6 text-center text-sm text-slate-500">
           Don&apos;t have an account?{" "}
           <Link
