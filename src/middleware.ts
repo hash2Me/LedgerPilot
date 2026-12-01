@@ -18,10 +18,10 @@ export const config = {
     /*
      * Match all request paths except:
      * - /login, /register (auth pages)
-     * - /api/auth (NextAuth API routes)
+     * - /api/auth, /api/health (NextAuth & healthcheck API routes)
      * - /_next (Next.js internals)
      * - /favicon.ico, /images, etc. (static files)
      */
-    "/((?!login|register|api/auth|_next/static|_next/image|favicon\\.ico).*)",
+    "/((?!login|register|api/auth|api/health|_next/static|_next/image|favicon\\.ico).*)",
   ],
 };

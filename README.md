@@ -272,12 +272,12 @@ Financial documents handle highly sensitive Personally Identifiable Information 
 ## 🗺️ Project Roadmap
 
 - [x] Repository initialization & architecture specification
-- [ ] Database schema finalization (`schema.prisma`) & migrations
-- [ ] Authentication system & multi-role layout (Firm Staff vs. Client)
-- [ ] AI Invoice & Receipt upload dropzone with staging review table
-- [ ] In-browser audio recorder with Groq Whisper & LLM action item extractor
-- [ ] Client document portal & interactive tax FAQ assistant
-- [ ] Phase 1 Final Integration & Live Showcase Demo
+- [x] Database schema finalization (`schema.prisma`) & relational seed script (`prisma/seed.ts`)
+- [x] Authentication system & multi-role layout (Firm Staff vs. Client)
+- [x] AI Invoice & Receipt upload dropzone with staging review table
+- [x] In-browser audio recorder with Groq Whisper & LLM action item extractor
+- [x] Client document portal & interactive tax FAQ assistant
+- [x] Phase 1 Final Integration, health diagnostics & production build verification
 
 ---
 

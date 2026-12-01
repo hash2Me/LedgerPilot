@@ -1,14 +1,101 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
-const teamMembers = [
-  { name: "Sarah Chen", email: "sarah@ledgerpilot.com", role: "Admin" },
-  { name: "Marcus Rivera", email: "marcus@ledgerpilot.com", role: "Accountant" },
-  { name: "James Okafor", email: "james@ledgerpilot.com", role: "Accountant" },
-  { name: "Priya Patel", email: "priya@ledgerpilot.com", role: "Viewer" },
-];
+interface FirmMember {
+  id: string;
+  fullName: string;
+  email: string;
+  role: "ADMIN" | "ACCOUNTANT" | "CLIENT";
+}
+
+interface FirmData {
+  id: string;
+  name: string;
+  slug: string;
+  billingTier: "FREE" | "PRO" | "ENTERPRISE";
+  users: FirmMember[];
+}
+
+interface HealthServices {
+  database: { connected: boolean; provider: string; message: string };
+  auth: { configured: boolean };
+  aiVisionOcr: { configured: boolean; mode: string };
+  voiceStt: { configured: boolean; mode: string };
+}
 
 export default function SettingsPage() {
+  const { data: session } = useSession();
+  const userName = session?.user?.name || "User";
+  const userEmail = session?.user?.email || "";
+  const userRole = ((session?.user as any)?.role || "ADMIN") as string;
+
+  const [firm, setFirm] = useState<FirmData | null>(null);
+  const [firmName, setFirmName] = useState("");
+  const [firmSlug, setFirmSlug] = useState("");
+  const [health, setHealth] = useState<HealthServices | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [firmRes, healthRes] = await Promise.all([
+          fetch("/api/firm"),
+          fetch("/api/health"),
+        ]);
+
+        if (firmRes.ok) {
+          const firmJson = await firmRes.json();
+          const data: FirmData = firmJson.data;
+          setFirm(data);
+          setFirmName(data.name || "");
+          setFirmSlug(data.slug || "");
+        }
+
+        if (healthRes.ok) {
+          const healthJson = await healthRes.json();
+          setHealth(healthJson.data?.services || null);
+        }
+      } catch (err) {
+        console.error("Failed to load settings:", err);
+      }
+    }
+    load();
+  }, []);
+
+  async function handleSaveFirm(e: React.FormEvent) {
+    e.preventDefault();
+    setIsSaving(true);
+    setBanner(null);
+
+    try {
+      const res = await fetch("/api/firm", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: firmName.trim(), slug: firmSlug.trim() }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to update firm settings");
+      }
+
+      setFirm((prev) =>
+        prev ? { ...prev, name: json.data.name, slug: json.data.slug } : prev
+      );
+      setBanner({ type: "success", text: "Firm settings saved successfully." });
+    } catch (err: any) {
+      setBanner({ type: "error", text: err.message });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   const inputCls =
     "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-500";
   const labelCls = "block text-sm font-medium text-slate-700 mb-1.5";
@@ -18,53 +105,138 @@ export default function SettingsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Manage your profile, firm details, team, and billing.
+          Manage your profile, firm details, team access, and integration readiness.
         </p>
       </div>
 
+      {banner && (
+        <div
+          className={`rounded-lg border px-4 py-3 text-sm ${
+            banner.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-rose-200 bg-rose-50 text-rose-800"
+          }`}
+        >
+          {banner.text}
+        </div>
+      )}
+
       {/* ---- Profile ---- */}
-      <Card title="Profile" description="Your personal account information.">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <Card title="Profile" description="Your signed-in LedgerPilot account.">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className={labelCls}>Full Name</label>
-            <input className={inputCls} defaultValue="Sarah Chen" disabled />
+            <input className={inputCls} value={userName} disabled />
           </div>
           <div>
             <label className={labelCls}>Email</label>
-            <input className={inputCls} defaultValue="sarah@ledgerpilot.com" disabled />
+            <input className={inputCls} value={userEmail} disabled />
+          </div>
+          <div>
+            <label className={labelCls}>Role</label>
+            <div className="pt-2">
+              <Badge variant={userRole === "ADMIN" ? "info" : userRole === "ACCOUNTANT" ? "success" : "default"}>
+                {userRole}
+              </Badge>
+            </div>
           </div>
         </div>
-        <div className="mt-4 flex justify-end">
-          <button className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 transition-colors">
-            Edit Profile
-          </button>
-        </div>
+      </Card>
+
+      {/* ---- System Integration & Database Readiness ---- */}
+      <Card
+        title="Platform Integration Status"
+        description="Live health check of PostgreSQL, Authentication, and AI Pipelines."
+      >
+        {health ? (
+          <div className="grid gap-3 sm:grid-cols-2 text-xs">
+            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div>
+                <p className="font-semibold text-slate-800">PostgreSQL Database</p>
+                <p className="text-slate-500">{health.database.message}</p>
+              </div>
+              <Badge variant={health.database.connected ? "success" : "warning"}>
+                {health.database.connected ? "Connected" : "Demo Mode"}
+              </Badge>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div>
+                <p className="font-semibold text-slate-800">NextAuth JWT &amp; RBAC</p>
+                <p className="text-slate-500">Session signing &amp; route middleware</p>
+              </div>
+              <Badge variant={health.auth.configured ? "success" : "danger"}>
+                {health.auth.configured ? "Active" : "Missing Secret"}
+              </Badge>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div>
+                <p className="font-semibold text-slate-800">AI Vision OCR</p>
+                <p className="text-slate-500">Mode: {health.aiVisionOcr.mode}</p>
+              </div>
+              <Badge variant={health.aiVisionOcr.configured ? "success" : "info"}>
+                {health.aiVisionOcr.configured ? "Live OpenAI" : "Demo Extractor"}
+              </Badge>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div>
+                <p className="font-semibold text-slate-800">Voice-to-Ledger STT</p>
+                <p className="text-slate-500">Mode: {health.voiceStt.mode}</p>
+              </div>
+              <Badge variant={health.voiceStt.configured ? "success" : "info"}>
+                {health.voiceStt.configured ? "Live Whisper" : "Demo Transcriber"}
+              </Badge>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-slate-400">Checking integration health...</p>
+        )}
       </Card>
 
       {/* ---- Firm ---- */}
-      <Card title="Firm" description="Manage your firm details. Only administrators can modify these settings.">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className={labelCls}>Firm Name</label>
-            <input className={inputCls} defaultValue="Chen & Associates CPA" />
+      <Card title="Firm Settings" description="Manage your firm details. Only administrators can modify these settings.">
+        <form onSubmit={handleSaveFirm} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className={labelCls}>Firm Name</label>
+              <input
+                className={inputCls}
+                value={firmName}
+                onChange={(e) => setFirmName(e.target.value)}
+                disabled={userRole !== "ADMIN"}
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Portal Slug</label>
+              <input
+                className={inputCls}
+                value={firmSlug}
+                onChange={(e) => setFirmSlug(e.target.value)}
+                disabled={userRole !== "ADMIN"}
+              />
+            </div>
           </div>
-          <div>
-            <label className={labelCls}>Slug</label>
-            <input className={inputCls} defaultValue="chen-associates" />
-          </div>
-        </div>
-        <p className="mt-3 text-xs text-amber-600">
-          ⚠ Only users with the <strong>Admin</strong> role can update firm settings.
-        </p>
-        <div className="mt-4 flex justify-end">
-          <button className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 transition-colors">
-            Save Changes
-          </button>
-        </div>
+
+          {userRole !== "ADMIN" && (
+            <p className="text-xs text-amber-600">
+              Only users with the <strong>ADMIN</strong> role can update firm settings.
+            </p>
+          )}
+
+          {userRole === "ADMIN" && (
+            <div className="flex justify-end">
+              <Button type="submit" isLoading={isSaving}>
+                Save Changes
+              </Button>
+            </div>
+          )}
+        </form>
       </Card>
 
       {/* ---- Team ---- */}
-      <Card title="Team" description="People in your firm with access to LedgerPilot.">
+      <Card title="Team Roster" description="Members of your accounting firm and client portal users.">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
@@ -80,10 +252,10 @@ export default function SettingsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {teamMembers.map((m) => (
+              {(firm?.users || []).map((m) => (
                 <tr key={m.email} className="hover:bg-slate-50 transition-colors">
                   <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-slate-900">
-                    {m.name}
+                    {m.fullName}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-600">
                     {m.email}
@@ -91,9 +263,9 @@ export default function SettingsPage() {
                   <td className="whitespace-nowrap px-4 py-3">
                     <Badge
                       variant={
-                        m.role === "Admin"
+                        m.role === "ADMIN"
                           ? "info"
-                          : m.role === "Accountant"
+                          : m.role === "ACCOUNTANT"
                           ? "success"
                           : "default"
                       }
@@ -109,17 +281,17 @@ export default function SettingsPage() {
       </Card>
 
       {/* ---- Billing ---- */}
-      <Card title="Billing" description="Your current subscription and usage.">
+      <Card title="Billing Plan" description="Your firm's current subscription tier.">
         <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-5">
           <div>
-            <p className="text-lg font-semibold text-slate-900">Free Tier</p>
+            <p className="text-lg font-semibold text-slate-900">
+              {firm?.billingTier || "PRO"} Tier
+            </p>
             <p className="text-sm text-slate-500">
-              Up to 5 clients · 50 invoice scans/mo · 1 team member
+              Unlimited clients · Vision OCR Staging · Groq Whisper Voice Memos
             </p>
           </div>
-          <button className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 transition-colors">
-            Upgrade Plan
-          </button>
+          <Badge variant="success">Active</Badge>
         </div>
       </Card>
     </div>
