@@ -82,14 +82,14 @@ export default function ClientsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Clients</h1>
+          <h1 className="text-2xl font-bold text-[#0B1518]">Clients</h1>
           <p className="mt-1 text-sm text-slate-500">
             Manage your firm&apos;s client roster, tax entity types, and engagement status.
           </p>
         </div>
         <Link
           href="/clients/new"
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 transition-colors"
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-emerald-800 transition-colors"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -115,13 +115,13 @@ export default function ClientsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search company name or EIN…"
-            className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full rounded-lg border border-[#DFDDD4] bg-white py-2 pl-10 pr-4 text-sm text-[#0B1518] placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="rounded-lg border border-[#DFDDD4] bg-white px-3 py-2 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
         >
           <option value="">All Statuses</option>
           <option value="ACTIVE">Active</option>
@@ -131,7 +131,7 @@ export default function ClientsPage() {
         <select
           value={entityFilter}
           onChange={(e) => setEntityFilter(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="rounded-lg border border-[#DFDDD4] bg-white px-3 py-2 text-sm text-slate-700 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
         >
           <option value="">All Entities</option>
           <option value="LLC">LLC</option>
@@ -143,9 +143,9 @@ export default function ClientsPage() {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-[#E4E2DC] bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-200">
-          <thead className="bg-slate-50">
+          <thead className="bg-[#FAF9F6]">
             <tr>
               {["Company Name", "Tax Entity", "Status", "Assigned Accountant", "Activity", "Actions"].map(
                 (h) => (
@@ -174,9 +174,9 @@ export default function ClientsPage() {
               </tr>
             ) : (
               filtered.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50 transition-colors">
+                <tr key={c.id} className="hover:bg-[#FAF9F6] transition-colors">
                   <td className="whitespace-nowrap px-6 py-4">
-                    <div className="text-sm font-semibold text-slate-900">{c.companyName}</div>
+                    <div className="text-sm font-semibold text-[#0B1518]">{c.companyName}</div>
                     {c.einTaxId && (
                       <div className="text-xs text-slate-400 font-mono">EIN {c.einTaxId}</div>
                     )}
@@ -198,7 +198,7 @@ export default function ClientsPage() {
                   <td className="whitespace-nowrap px-6 py-4 text-sm">
                     <Link
                       href={`/clients/${c.id}`}
-                      className="rounded-md border border-slate-200 px-3 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50 transition-colors"
+                      className="rounded-md border border-[#E4E2DC] px-3 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 transition-colors"
                     >
                       Open Workspace &rarr;
                     </Link>

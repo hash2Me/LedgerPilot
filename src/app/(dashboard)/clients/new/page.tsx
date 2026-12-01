@@ -89,7 +89,7 @@ export default function NewClientPage() {
   }
 
   const inputCls =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
+    "w-full rounded-lg border border-[#DFDDD4] bg-white px-3 py-2 text-sm text-[#0B1518] placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600";
   const labelCls = "block text-sm font-medium text-slate-700 mb-1.5";
   const errorCls = "mt-1 text-xs text-red-600";
 
@@ -98,7 +98,7 @@ export default function NewClientPage() {
       {/* Back link */}
       <Link
         href="/clients"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900 transition-colors"
+        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-[#0B1518] transition-colors"
       >
         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />

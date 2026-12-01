@@ -168,7 +168,7 @@ export default function InvoicesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Invoices &amp; Receipts</h1>
+          <h1 className="text-2xl font-bold text-[#0B1518]">Invoices &amp; Receipts</h1>
           <p className="mt-1 text-sm text-slate-500">
             Automated vision extraction, line-item classification, and human-in-the-loop review.
           </p>
@@ -180,7 +180,7 @@ export default function InvoicesPage() {
           <select
             value={selectedClientId}
             onChange={(e) => setSelectedClientId(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="rounded-lg border border-[#DFDDD4] bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
           >
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
@@ -232,8 +232,8 @@ export default function InvoicesPage() {
         }}
         className={`relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-all cursor-pointer ${
           isUploading
-            ? "border-blue-500 bg-blue-50/50 cursor-wait"
-            : "border-slate-300 bg-slate-50/60 hover:border-blue-500 hover:bg-blue-50/30"
+            ? "border-emerald-600 bg-emerald-50/50 cursor-wait"
+            : "border-[#DFDDD4] bg-[#FAF9F6]/60 hover:border-emerald-600 hover:bg-emerald-50/30"
         }`}
       >
         <input
@@ -250,19 +250,19 @@ export default function InvoicesPage() {
 
         {isUploading ? (
           <div className="flex flex-col items-center gap-3">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-            <p className="text-sm font-semibold text-blue-900">{uploadStatusMsg}</p>
-            <p className="text-xs text-blue-600">Running GPT-4o Vision &amp; Accounting Validation...</p>
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-emerald-700 border-t-transparent" />
+            <p className="text-sm font-semibold text-emerald-950">{uploadStatusMsg}</p>
+            <p className="text-xs text-emerald-700">Running GPT-4o Vision &amp; Accounting Validation...</p>
           </div>
         ) : (
           <>
-            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
               <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
               </svg>
             </div>
             <p className="text-base font-semibold text-slate-800">
-              Drag &amp; drop an invoice or receipt here, or <span className="text-blue-600 underline">browse files</span>
+              Drag &amp; drop an invoice or receipt here, or <span className="text-emerald-700 underline">browse files</span>
             </p>
             <p className="mt-1 text-xs text-slate-500">
               Supports PDF, PNG, JPG, WEBP (up to 25 MB) — extracts line items, tax, and vendor instantly
@@ -272,7 +272,7 @@ export default function InvoicesPage() {
       </div>
 
       {/* Tabs & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E4E2DC] pb-3">
         <div className="flex items-center gap-2">
           {(
             [
@@ -287,7 +287,7 @@ export default function InvoicesPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 activeTab === tab.id
-                  ? "bg-slate-900 text-white"
+                  ? "bg-obsidian-900 text-[#FAF9F6]"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
@@ -302,15 +302,15 @@ export default function InvoicesPage() {
             placeholder="Search vendor, invoice #..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full sm:w-64 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="w-full sm:w-64 rounded-lg border border-[#DFDDD4] bg-white px-3 py-1.5 text-xs text-[#0B1518] focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
           />
         </div>
       </div>
 
       {/* Staging Queue Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-200">
-          <thead className="bg-slate-50">
+          <thead className="bg-[#FAF9F6]">
             <tr>
               <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Invoice / Vendor</th>
               <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Client</th>
@@ -344,9 +344,9 @@ export default function InvoicesPage() {
                 });
 
                 return (
-                  <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
+                  <tr key={inv.id} className="hover:bg-[#FAF9F6]/80 transition-colors">
                     <td className="px-5 py-3.5">
-                      <div className="font-semibold text-slate-900">{inv.vendorName}</div>
+                      <div className="font-semibold text-[#0B1518]">{inv.vendorName}</div>
                       <div className="text-xs text-slate-400 font-mono">{inv.invoiceNumber || "No Ref #"}</div>
                     </td>
                     <td className="px-5 py-3.5">
@@ -354,7 +354,7 @@ export default function InvoicesPage() {
                       <div className="text-xs text-slate-400">{inv.client?.taxEntity}</div>
                     </td>
                     <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">{dateStr}</td>
-                    <td className="px-5 py-3.5 font-semibold text-slate-900 whitespace-nowrap">
+                    <td className="px-5 py-3.5 font-semibold text-[#0B1518] whitespace-nowrap">
                       ${totalNum.toFixed(2)} <span className="text-xs text-slate-400 font-normal">{inv.currency}</span>
                     </td>
                     <td className="px-5 py-3.5">
@@ -397,7 +397,7 @@ export default function InvoicesPage() {
                         )}
                         <Link
                           href={`/invoices/${inv.id}`}
-                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                          className="rounded-md border border-[#E4E2DC] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-[#FAF9F6] transition-colors"
                         >
                           Review &rarr;
                         </Link>

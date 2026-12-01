@@ -244,7 +244,7 @@ export default function VoiceNotesPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Voice-to-Ledger Memos</h1>
+          <h1 className="text-2xl font-bold text-[#0B1518]">Voice-to-Ledger Memos</h1>
           <p className="mt-1 text-sm text-slate-500">
             Record client consultations. Auto-generate audit notes, tax action items, and billable hours via Groq Whisper STT.
           </p>
@@ -257,7 +257,7 @@ export default function VoiceNotesPage() {
             value={selectedClientId}
             onChange={(e) => setSelectedClientId(e.target.value)}
             disabled={recording}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
+            className="rounded-lg border border-[#DFDDD4] bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600 disabled:opacity-50"
           >
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
@@ -342,7 +342,7 @@ export default function VoiceNotesPage() {
               </button>
               <button
                 onClick={discardRecording}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-3 font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+                className="rounded-xl border border-[#DFDDD4] bg-white px-4 py-3 font-medium text-slate-600 hover:bg-[#FAF9F6] transition-colors"
               >
                 Discard
               </button>
@@ -351,7 +351,7 @@ export default function VoiceNotesPage() {
 
           {/* Post-Recording Preview & Submit */}
           {!recording && audioBlob && (
-            <div className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="w-full max-w-md space-y-4 rounded-xl border border-[#E4E2DC] bg-[#FAF9F6] p-4">
               <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
                 <span>Recorded Consultation ({mm}:{ss})</span>
                 <span className="text-emerald-600 font-bold">Ready to process</span>
@@ -365,7 +365,7 @@ export default function VoiceNotesPage() {
                 <button
                   onClick={handleTranscribeAndSave}
                   disabled={isProcessing}
-                  className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-blue-700 disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-emerald-800 disabled:opacity-50"
                 >
                   {isProcessing ? (
                     <>
@@ -384,7 +384,7 @@ export default function VoiceNotesPage() {
                 <button
                   onClick={discardRecording}
                   disabled={isProcessing}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                  className="rounded-lg border border-[#DFDDD4] px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
                 >
                   Discard
                 </button>
@@ -405,7 +405,7 @@ export default function VoiceNotesPage() {
       {/* Historical Voice Notes & Action Items Library */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-[#0B1518]">
             Audit Memos &amp; Client Action Items ({notes.length})
           </h2>
           <span className="text-xs text-slate-500">
@@ -415,7 +415,7 @@ export default function VoiceNotesPage() {
 
         {isLoadingNotes ? (
           <div className="py-12 text-center text-slate-400">
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-emerald-700 border-t-transparent" />
             <p className="mt-2 text-xs">Loading consultation memos...</p>
           </div>
         ) : notes.length === 0 ? (
@@ -438,18 +438,18 @@ export default function VoiceNotesPage() {
             return (
               <div
                 key={note.id}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:border-slate-300"
+                className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white shadow-sm transition-all hover:border-[#DFDDD4]"
               >
                 {/* Note Header Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 bg-slate-50/70 px-5 py-3 gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 bg-[#FAF9F6] px-5 py-3 gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
                       <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                         <path strokeLinecap="round" strokeLinejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" />
                       </svg>
                     </span>
                     <div>
-                      <h3 className="font-semibold text-slate-900 text-sm">
+                      <h3 className="font-semibold text-[#0B1518] text-sm">
                         {note.client?.companyName || "Client Consultation"}
                       </h3>
                       <span className="text-xs text-slate-400">{dateStr} • Logged by {note.user?.fullName || "Staff"}</span>
@@ -462,7 +462,7 @@ export default function VoiceNotesPage() {
                     </Badge>
                     <button
                       onClick={() => setExpandedId(isExpanded ? null : note.id)}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="rounded-lg border border-[#E4E2DC] bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
                     >
                       {isExpanded ? "Collapse" : "View Action Items"}
                     </button>
@@ -480,8 +480,8 @@ export default function VoiceNotesPage() {
                 <div className="p-5 space-y-4">
                   {/* Executive Summary */}
                   {summary?.summary && (
-                    <div className="rounded-lg bg-blue-50/60 border border-blue-100 p-3 text-xs text-slate-800">
-                      <span className="font-bold text-blue-900 block mb-1 uppercase tracking-wider text-[10px]">
+                    <div className="rounded-lg bg-emerald-50/70 border border-emerald-100 p-3 text-xs text-slate-800">
+                      <span className="font-bold text-emerald-950 block mb-1 uppercase tracking-wider text-[10px]">
                         AI Executive Summary
                       </span>
                       {summary.summary}
@@ -490,7 +490,7 @@ export default function VoiceNotesPage() {
 
                   {/* Audio Player */}
                   {note.audioUrl && (
-                    <div className="flex items-center gap-3 bg-slate-50 rounded-lg p-2 border border-slate-100">
+                    <div className="flex items-center gap-3 bg-[#FAF9F6] rounded-lg p-2 border border-slate-100">
                       <audio controls src={note.audioUrl} className="w-full h-8" />
                     </div>
                   )}
@@ -516,11 +516,11 @@ export default function VoiceNotesPage() {
                           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
                             Extracted Action Items
                           </h4>
-                          <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                          <div className="divide-y divide-slate-100 rounded-lg border border-[#E4E2DC]">
                             {summary.actionItems.map((item, idx) => (
-                              <div key={idx} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 gap-2 hover:bg-slate-50/60">
+                              <div key={idx} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 gap-2 hover:bg-[#FAF9F6]/60">
                                 <div className="flex items-start gap-2">
-                                  <span className="mt-0.5 text-blue-600">•</span>
+                                  <span className="mt-0.5 text-emerald-700">•</span>
                                   <span className="text-xs font-medium text-slate-800">{item.task}</span>
                                 </div>
                                 <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -566,7 +566,7 @@ export default function VoiceNotesPage() {
 
                       {/* Raw Transcript Accordion */}
                       {note.transcription && (
-                        <details className="text-xs text-slate-600 bg-slate-50 rounded-lg p-3 border border-slate-200 cursor-pointer">
+                        <details className="text-xs text-slate-600 bg-[#FAF9F6] rounded-lg p-3 border border-[#E4E2DC] cursor-pointer">
                           <summary className="font-semibold text-slate-700">Verbatim Consultation Transcript</summary>
                           <p className="mt-2 text-slate-600 whitespace-pre-wrap leading-relaxed">
                             {note.transcription}

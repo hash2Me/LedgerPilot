@@ -66,7 +66,7 @@ export default function ClientWorkspacePage({
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-700 border-t-transparent" />
       </div>
     );
   }
@@ -75,7 +75,7 @@ export default function ClientWorkspacePage({
     return (
       <div className="py-12 text-center">
         <p className="text-slate-600">Client not found.</p>
-        <Link href="/clients" className="mt-3 inline-block text-sm text-blue-600 underline">
+        <Link href="/clients" className="mt-3 inline-block text-sm text-emerald-700 underline">
           &larr; Back to Clients
         </Link>
       </div>
@@ -88,12 +88,12 @@ export default function ClientWorkspacePage({
         <div>
           <Link
             href="/clients"
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900 mb-2"
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#0B1518] mb-2"
           >
             &larr; Back to Clients
           </Link>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-900">{client.companyName}</h1>
+            <h1 className="text-2xl font-bold text-[#0B1518]">{client.companyName}</h1>
             <Badge
               variant={
                 client.status === "ACTIVE"
@@ -116,13 +116,13 @@ export default function ClientWorkspacePage({
         <div className="flex flex-wrap gap-2">
           <Link
             href="/invoices"
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-[#DFDDD4] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-[#FAF9F6]"
           >
             Upload Invoice
           </Link>
           <Link
             href="/documents"
-            className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+            className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
           >
             Manage Document Requests
           </Link>
@@ -137,7 +137,7 @@ export default function ClientWorkspacePage({
                 <Link
                   key={inv.id}
                   href={`/invoices/${inv.id}`}
-                  className="flex items-center justify-between rounded-lg border border-slate-100 p-2.5 text-xs hover:bg-slate-50"
+                  className="flex items-center justify-between rounded-lg border border-slate-100 p-2.5 text-xs hover:bg-[#FAF9F6]"
                 >
                   <div>
                     <p className="font-semibold text-slate-800">{inv.vendorName}</p>

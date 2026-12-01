@@ -187,7 +187,7 @@ export default function InvoiceDetailPage({
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-emerald-700 border-t-transparent" />
       </div>
     );
   }
@@ -196,7 +196,7 @@ export default function InvoiceDetailPage({
     return (
       <div className="text-center py-12">
         <p className="text-slate-600">Invoice not found.</p>
-        <Link href="/invoices" className="mt-4 inline-block text-blue-600 underline">
+        <Link href="/invoices" className="mt-4 inline-block text-emerald-700 underline">
           &larr; Return to Invoices
         </Link>
       </div>
@@ -213,7 +213,7 @@ export default function InvoiceDetailPage({
   } catch (e) {}
 
   const inputCls =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
+    "w-full rounded-lg border border-[#DFDDD4] bg-white px-3 py-2 text-sm text-[#0B1518] focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600";
   const labelCls = "block text-xs font-semibold text-slate-600 mb-1";
 
   return (
@@ -222,7 +222,7 @@ export default function InvoiceDetailPage({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <Link
           href="/invoices"
-          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-slate-900 transition-colors"
+          className="inline-flex items-center gap-1 text-sm font-medium text-slate-500 hover:text-[#0B1518] transition-colors"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
@@ -265,7 +265,7 @@ export default function InvoiceDetailPage({
         {/* Left Side: Document Preview (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
           <Card title="Source Document">
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-950 flex items-center justify-center min-h-[500px] max-h-[700px] p-2">
+            <div className="overflow-hidden rounded-lg border border-[#E4E2DC] bg-slate-950 flex items-center justify-center min-h-[500px] max-h-[700px] p-2">
               {invoice.fileUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -285,7 +285,7 @@ export default function InvoiceDetailPage({
                 href={invoice.fileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-blue-600 hover:underline font-medium"
+                className="text-emerald-700 hover:underline font-medium"
               >
                 Open in Fullscreen &rarr;
               </a>
@@ -347,15 +347,15 @@ export default function InvoiceDetailPage({
                 <button
                   type="button"
                   onClick={handleAddItem}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
                 >
                   + Add Line Item
                 </button>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <div className="overflow-x-auto rounded-lg border border-[#E4E2DC]">
                 <table className="min-w-full divide-y divide-slate-200 text-xs">
-                  <thead className="bg-slate-50 text-slate-600">
+                  <thead className="bg-[#FAF9F6] text-slate-600">
                     <tr>
                       <th className="px-3 py-2 text-left font-semibold">Description</th>
                       <th className="px-3 py-2 text-center font-semibold w-16">Qty</th>
@@ -366,13 +366,13 @@ export default function InvoiceDetailPage({
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {items.map((item, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/50">
+                      <tr key={idx} className="hover:bg-[#FAF9F6]/50">
                         <td className="px-3 py-2">
                           <input
                             type="text"
                             value={item.description}
                             onChange={(e) => handleItemChange(idx, "description", e.target.value)}
-                            className="w-full rounded border border-slate-200 px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
+                            className="w-full rounded border border-[#E4E2DC] px-2 py-1 text-xs focus:border-emerald-600 focus:outline-none"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -381,7 +381,7 @@ export default function InvoiceDetailPage({
                             min="1"
                             value={item.quantity}
                             onChange={(e) => handleItemChange(idx, "quantity", e.target.value)}
-                            className="w-full text-center rounded border border-slate-200 px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
+                            className="w-full text-center rounded border border-[#E4E2DC] px-2 py-1 text-xs focus:border-emerald-600 focus:outline-none"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -390,7 +390,7 @@ export default function InvoiceDetailPage({
                             step="0.01"
                             value={item.unitPrice}
                             onChange={(e) => handleItemChange(idx, "unitPrice", e.target.value)}
-                            className="w-full text-right rounded border border-slate-200 px-2 py-1 text-xs focus:border-blue-500 focus:outline-none"
+                            className="w-full text-right rounded border border-[#E4E2DC] px-2 py-1 text-xs focus:border-emerald-600 focus:outline-none"
                           />
                         </td>
                         <td className="px-3 py-2 text-right font-semibold text-slate-800">
@@ -432,13 +432,13 @@ export default function InvoiceDetailPage({
                       setTaxAmount(val);
                       setTotalAmount(Number((subtotal + val).toFixed(2)));
                     }}
-                    className="w-20 text-right rounded border border-slate-200 px-2 py-0.5 text-xs focus:border-blue-500 focus:outline-none"
+                    className="w-20 text-right rounded border border-[#E4E2DC] px-2 py-0.5 text-xs focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
               </div>
-              <div className="flex justify-between text-base font-bold text-slate-900 border-t border-slate-200 pt-2">
+              <div className="flex justify-between text-base font-bold text-[#0B1518] border-t border-[#E4E2DC] pt-2">
                 <span>Total Committed Amount:</span>
-                <span className="text-blue-600">${totalAmount.toFixed(2)} {invoice.currency}</span>
+                <span className="text-emerald-700">${totalAmount.toFixed(2)} {invoice.currency}</span>
               </div>
             </div>
 

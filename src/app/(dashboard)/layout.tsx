@@ -8,8 +8,8 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
-      {/* Fixed-width sidebar */}
+    <div className="flex h-screen overflow-hidden bg-[#F7F6F2] text-[#0B1518]">
+      {/* Fixed-width dark obsidian sidebar */}
       <Sidebar />
 
       {/* Main content area */}

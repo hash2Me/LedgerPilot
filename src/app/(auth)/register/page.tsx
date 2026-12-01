@@ -65,16 +65,16 @@ export default function RegisterPage() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h2 className="mb-1 text-xl font-semibold text-slate-900">
-          Create your account
+      <div className="rounded-2xl border border-[#E4E2DC] bg-white p-8 shadow-lg shadow-[#0B1518]/[0.04]">
+        <h2 className="mb-1 text-xl font-bold tracking-tight text-[#0B1518]">
+          Create your firm workspace
         </h2>
         <p className="mb-6 text-sm text-slate-500">
-          Set up your firm and start managing clients
+          Set up your accounting practice and onboard clients
         </p>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {error}
           </div>
         )}
@@ -96,7 +96,7 @@ export default function RegisterPage() {
               required
               autoComplete="name"
               placeholder="Jane Smith"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-[#DFDDD4] bg-[#FAF9F6] px-3.5 py-2 text-sm text-[#0B1518] placeholder-slate-400 transition-colors focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
           </div>
 
@@ -115,7 +115,7 @@ export default function RegisterPage() {
               onChange={(e) => setFirmName(e.target.value)}
               required
               placeholder="Smith & Associates CPA"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-[#DFDDD4] bg-[#FAF9F6] px-3.5 py-2 text-sm text-[#0B1518] placeholder-slate-400 transition-colors focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
           </div>
 
@@ -135,7 +135,7 @@ export default function RegisterPage() {
               required
               autoComplete="email"
               placeholder="you@yourfirm.com"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-[#DFDDD4] bg-[#FAF9F6] px-3.5 py-2 text-sm text-[#0B1518] placeholder-slate-400 transition-colors focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
           </div>
 
@@ -155,7 +155,7 @@ export default function RegisterPage() {
               required
               autoComplete="new-password"
               placeholder="At least 8 characters"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-[#DFDDD4] bg-[#FAF9F6] px-3.5 py-2 text-sm text-[#0B1518] placeholder-slate-400 transition-colors focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
           </div>
 
@@ -175,7 +175,7 @@ export default function RegisterPage() {
               required
               autoComplete="new-password"
               placeholder="Re-enter your password"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="w-full rounded-xl border border-[#DFDDD4] bg-[#FAF9F6] px-3.5 py-2 text-sm text-[#0B1518] placeholder-slate-400 transition-colors focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
           </div>
 
@@ -183,7 +183,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={isLoading}
-            className="flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? (
               <>
@@ -218,7 +218,7 @@ export default function RegisterPage() {
           Already have an account?{" "}
           <Link
             href="/login"
-            className="font-medium text-blue-600 hover:text-blue-700"
+            className="font-semibold text-emerald-700 hover:text-emerald-800"
           >
             Sign in
           </Link>

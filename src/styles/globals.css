@@ -4,85 +4,63 @@
 
 @layer base {
   :root {
-    /* Design-system tokens – light mode */
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Editorial Ledger Theme — Warm Alabaster Paper, Obsidian Ink & Emerald */
+    --background: 45 20% 96%;
+    --foreground: 193 38% 8%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 193 38% 8%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 193 38% 8%;
 
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 160 84% 31%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 45 16% 92%;
+    --secondary-foreground: 193 38% 12%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 45 14% 93%;
+    --muted-foreground: 192 12% 42%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 160 50% 94%;
+    --accent-foreground: 160 84% 24%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 347 77% 50%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --border: 42 15% 88%;
+    --input: 42 15% 86%;
+    --ring: 160 84% 31%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --background: 222.2 84% 4.9%;
-      --foreground: 210 40% 98%;
-
-      --card: 222.2 84% 4.9%;
-      --card-foreground: 210 40% 98%;
-
-      --popover: 222.2 84% 4.9%;
-      --popover-foreground: 210 40% 98%;
-
-      --primary: 217.2 91.2% 59.8%;
-      --primary-foreground: 222.2 47.4% 11.2%;
-
-      --secondary: 217.2 32.6% 17.5%;
-      --secondary-foreground: 210 40% 98%;
-
-      --muted: 217.2 32.6% 17.5%;
-      --muted-foreground: 215 20.2% 65.1%;
-
-      --accent: 217.2 32.6% 17.5%;
-      --accent-foreground: 210 40% 98%;
-
-      --destructive: 0 62.8% 30.6%;
-      --destructive-foreground: 210 40% 98%;
-
-      --border: 217.2 32.6% 17.5%;
-      --input: 217.2 32.6% 17.5%;
-      --ring: 224.3 76.3% 48%;
-    }
-  }
-
-  /* Global base styles */
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-[#F7F6F2] text-[#0B1518] antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
-  /* Utility classes using CSS variables */
-  .bg-background {
-    background-color: hsl(var(--background));
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
-  .text-foreground {
-    color: hsl(var(--foreground));
-  }
+}
+
+/* Subtle architectural grid for hero & auth backgrounds */
+.bg-ledger-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-paper-grid {
+  background-image:
+    linear-gradient(to right, rgba(11, 21, 24, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 21, 24, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
 }

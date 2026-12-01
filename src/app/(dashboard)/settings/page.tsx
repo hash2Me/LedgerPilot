@@ -97,13 +97,13 @@ export default function SettingsPage() {
   }
 
   const inputCls =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:bg-slate-50 disabled:text-slate-500";
+    "w-full rounded-lg border border-[#DFDDD4] bg-white px-3 py-2 text-sm text-[#0B1518] focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600 disabled:bg-[#FAF9F6] disabled:text-slate-500";
   const labelCls = "block text-sm font-medium text-slate-700 mb-1.5";
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
+        <h1 className="text-2xl font-bold text-[#0B1518]">Settings</h1>
         <p className="mt-1 text-sm text-slate-500">
           Manage your profile, firm details, team access, and integration readiness.
         </p>
@@ -150,7 +150,7 @@ export default function SettingsPage() {
       >
         {health ? (
           <div className="grid gap-3 sm:grid-cols-2 text-xs">
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between rounded-lg border border-[#E4E2DC] bg-[#FAF9F6] p-3">
               <div>
                 <p className="font-semibold text-slate-800">PostgreSQL Database</p>
                 <p className="text-slate-500">{health.database.message}</p>
@@ -160,7 +160,7 @@ export default function SettingsPage() {
               </Badge>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between rounded-lg border border-[#E4E2DC] bg-[#FAF9F6] p-3">
               <div>
                 <p className="font-semibold text-slate-800">NextAuth JWT &amp; RBAC</p>
                 <p className="text-slate-500">Session signing &amp; route middleware</p>
@@ -170,7 +170,7 @@ export default function SettingsPage() {
               </Badge>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between rounded-lg border border-[#E4E2DC] bg-[#FAF9F6] p-3">
               <div>
                 <p className="font-semibold text-slate-800">AI Vision OCR</p>
                 <p className="text-slate-500">Mode: {health.aiVisionOcr.mode}</p>
@@ -180,7 +180,7 @@ export default function SettingsPage() {
               </Badge>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-center justify-between rounded-lg border border-[#E4E2DC] bg-[#FAF9F6] p-3">
               <div>
                 <p className="font-semibold text-slate-800">Voice-to-Ledger STT</p>
                 <p className="text-slate-500">Mode: {health.voiceStt.mode}</p>
@@ -239,7 +239,7 @@ export default function SettingsPage() {
       <Card title="Team Roster" description="Members of your accounting firm and client portal users.">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200">
-            <thead className="bg-slate-50">
+            <thead className="bg-[#FAF9F6]">
               <tr>
                 {["Name", "Email", "Role"].map((h) => (
                   <th
@@ -253,8 +253,8 @@ export default function SettingsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {(firm?.users || []).map((m) => (
-                <tr key={m.email} className="hover:bg-slate-50 transition-colors">
-                  <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-slate-900">
+                <tr key={m.email} className="hover:bg-[#FAF9F6] transition-colors">
+                  <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-[#0B1518]">
                     {m.fullName}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-600">
@@ -282,9 +282,9 @@ export default function SettingsPage() {
 
       {/* ---- Billing ---- */}
       <Card title="Billing Plan" description="Your firm's current subscription tier.">
-        <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-5">
+        <div className="flex items-center justify-between rounded-lg border border-[#E4E2DC] bg-[#FAF9F6] p-5">
           <div>
-            <p className="text-lg font-semibold text-slate-900">
+            <p className="text-lg font-semibold text-[#0B1518]">
               {firm?.billingTier || "PRO"} Tier
             </p>
             <p className="text-sm text-slate-500">
