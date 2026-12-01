@@ -1,5 +1,6 @@
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { Header } from "@/components/dashboard/header";
+import { TaxAssistantWidget } from "@/components/dashboard/tax-assistant-widget";
 
 export default function DashboardLayout({
   children,
@@ -16,6 +17,9 @@ export default function DashboardLayout({
         <Header />
         <main className="flex-1 overflow-y-auto p-4 lg:p-8">{children}</main>
       </div>
+
+      {/* Floating Tax FAQ & Client Inquiry Widget */}
+      <TaxAssistantWidget />
     </div>
   );
 }
