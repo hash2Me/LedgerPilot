@@ -1,24 +1,29 @@
 import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { resolveScopedClientIds } from "@/lib/client-scope";
 import { successResponse, errorResponse } from "@/lib/api-response";
 
 export async function GET(request: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return errorResponse("Unauthorized", 401);
+  }
+  if (user.role === "CLIENT") {
+    return errorResponse("Forbidden: voice notes are internal to firm staff", 403);
+  }
+
+  const scopedClientIds = await resolveScopedClientIds(user);
+  const { searchParams } = new URL(request.url);
+  const clientId = searchParams.get("clientId") || undefined;
+
   try {
-    const user = await getCurrentUser();
-    if (!user) {
-      return errorResponse("Unauthorized", 401);
-    }
-    if (user.role === "CLIENT") {
-      return errorResponse("Forbidden: voice notes are internal to firm staff", 403);
-    }
-
-    const { searchParams } = new URL(request.url);
-    const clientId = searchParams.get("clientId") || undefined;
-
     const voiceNotes = await prisma.voiceNote.findMany({
       where: {
-        client: { firmId: user.firmId },
+        client: {
+          firmId: user.firmId,
+          ...(scopedClientIds !== undefined ? { id: { in: scopedClientIds } } : {}),
+        },
         ...(clientId ? { clientId } : {}),
       },
       orderBy: { createdAt: "desc" },
@@ -71,6 +76,13 @@ export async function GET(request: NextRequest) {
         },
       },
     ];
-    return successResponse(demoNotes);
+    const filtered = demoNotes.filter((n) => {
+      if (scopedClientIds !== undefined && !scopedClientIds.includes(n.clientId)) {
+        return false;
+      }
+      if (clientId && n.clientId !== clientId) return false;
+      return true;
+    });
+    return successResponse(filtered);
   }
 }

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { InvoiceService } from "@/lib/services/invoice.service";
-import { resolveClientIdForUser } from "@/lib/client-scope";
+import { resolveScopedClientIds } from "@/lib/client-scope";
 import { createInvoiceSchema } from "@/lib/validations/invoice.schema";
 import { successResponse, errorResponse } from "@/lib/api-response";
 
@@ -11,10 +11,9 @@ export async function GET(request: NextRequest) {
     return errorResponse("Unauthorized", 401);
   }
 
-  const scopedClientId = await resolveClientIdForUser(user);
+  const scopedClientIds = await resolveScopedClientIds(user);
   const { searchParams } = new URL(request.url);
   const requestedClientId = searchParams.get("clientId") || undefined;
-  const clientId = scopedClientId || requestedClientId;
   const stagingStatus = (searchParams.get("status") as any) || undefined;
   const search = searchParams.get("search") || undefined;
   const page = searchParams.get("page") ? parseInt(searchParams.get("page")!, 10) : 1;
@@ -22,12 +21,23 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await InvoiceService.getInvoices(user.firmId, {
-      clientId,
+      clientId: requestedClientId,
       stagingStatus,
       search,
       page,
       limit,
     });
+
+    if (scopedClientIds !== undefined) {
+      const scoped = result.invoices.filter((inv: any) =>
+        scopedClientIds.includes(inv.clientId || inv.client?.id)
+      );
+      return successResponse(scoped, 200, {
+        total: scoped.length,
+        page: 1,
+        limit,
+      });
+    }
 
     return successResponse(result.invoices, 200, result.meta);
   } catch (error) {
@@ -79,9 +89,15 @@ export async function GET(request: NextRequest) {
         client: { id: "c-3", companyName: "Green Leaf Organics", taxEntity: "SOLE_PROP" },
       },
     ];
-    const filtered = clientId
-      ? demoInvoices.filter((inv) => inv.client.id === clientId)
-      : demoInvoices;
+    const filtered = demoInvoices.filter((inv) => {
+      if (scopedClientIds !== undefined && !scopedClientIds.includes(inv.client.id)) {
+        return false;
+      }
+      if (requestedClientId && inv.client.id !== requestedClientId) {
+        return false;
+      }
+      return true;
+    });
     return successResponse(filtered, 200, { total: filtered.length, page: 1, limit: 20 });
   }
 }

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { DocumentRequestService } from "@/lib/services/document-request.service";
-import { resolveClientIdForUser } from "@/lib/client-scope";
+import { resolveScopedClientIds } from "@/lib/client-scope";
 import {
   createDocumentRequestSchema,
   DocumentRequestStatusEnum,
@@ -80,9 +80,9 @@ export async function GET(request: NextRequest) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const scopedClientId = await resolveClientIdForUser(user);
+    const scopedClientIds = await resolveScopedClientIds(user);
     const { searchParams } = new URL(request.url);
-    const clientId = scopedClientId || searchParams.get("clientId") || undefined;
+    const clientId = searchParams.get("clientId") || undefined;
     const rawStatus = searchParams.get("status");
     const status = rawStatus
       ? DocumentRequestStatusEnum.parse(rawStatus)
@@ -95,10 +95,17 @@ export async function GET(request: NextRequest) {
         status,
         search,
       });
-      return successResponse(requests);
+      const scoped =
+        scopedClientIds !== undefined
+          ? requests.filter((r: any) => scopedClientIds.includes(r.clientId))
+          : requests;
+      return successResponse(scoped);
     } catch (dbErr) {
       console.warn("GET /api/documents DB lookup failed, returning demo requests:", dbErr);
       const filtered = DEMO_REQUESTS.filter((r) => {
+        if (scopedClientIds !== undefined && !scopedClientIds.includes(r.clientId)) {
+          return false;
+        }
         if (clientId && r.clientId !== clientId) return false;
         if (status && r.status !== status) return false;
         if (

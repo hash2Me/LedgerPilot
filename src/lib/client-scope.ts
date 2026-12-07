@@ -9,7 +9,7 @@ interface ScopeUser {
 
 /**
  * Resolves the single Client ID associated with a CLIENT-role user.
- * Returns `undefined` for ADMIN / ACCOUNTANT users (who have firm-wide access).
+ * Returns `undefined` for ADMIN / ACCOUNTANT users.
  */
 export async function resolveClientIdForUser(
   user: ScopeUser
@@ -52,4 +52,42 @@ export async function resolveClientIdForUser(
   } catch {
     return "c-1";
   }
+}
+
+/**
+ * Resolves the list of Client IDs visible to the current user based on role:
+ * - ADMIN: `undefined` (unrestricted firm-wide access)
+ * - ACCOUNTANT: assigned clients only (`assignedUserId === user.id`)
+ * - CLIENT: their own single client record
+ */
+export async function resolveScopedClientIds(
+  user: ScopeUser
+): Promise<string[] | undefined> {
+  if (user.role === "ADMIN") {
+    return undefined;
+  }
+
+  if (user.role === "CLIENT") {
+    const clientId = await resolveClientIdForUser(user);
+    return clientId ? [clientId] : [];
+  }
+
+  if (user.role === "ACCOUNTANT") {
+    if (user.firmId.startsWith("demo-") || user.id === "usr-accountant") {
+      // Marcus Vance is assigned to Nexus Dynamics LLC (c-1) and Green Leaf Organics (c-3)
+      return ["c-1", "c-3"];
+    }
+
+    try {
+      const assigned = await prisma.client.findMany({
+        where: { firmId: user.firmId, assignedUserId: user.id },
+        select: { id: true },
+      });
+      return assigned.map((c) => c.id);
+    } catch {
+      return ["c-1", "c-3"];
+    }
+  }
+
+  return [];
 }

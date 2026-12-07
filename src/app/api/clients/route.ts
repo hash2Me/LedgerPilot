@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { ClientService } from "@/lib/services/client.service";
-import { resolveClientIdForUser } from "@/lib/client-scope";
+import { resolveScopedClientIds } from "@/lib/client-scope";
 import { createClientSchema, clientFilterSchema } from "@/lib/validations/client.schema";
 import { successResponse, errorResponse } from "@/lib/api-response";
 
@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
       return errorResponse("Unauthorized", 401);
     }
 
-    const scopedClientId = await resolveClientIdForUser(user);
+    const scopedClientIds = await resolveScopedClientIds(user);
 
     const { searchParams } = new URL(request.url);
     const filters = clientFilterSchema.parse({
@@ -25,9 +25,15 @@ export async function GET(request: NextRequest) {
 
     try {
       const result = await ClientService.getClients(user.firmId, filters);
-      if (scopedClientId) {
-        const own = result.clients.filter((c: any) => c.id === scopedClientId);
-        return successResponse(own, 200, { total: own.length, page: 1, limit: 20 });
+      if (scopedClientIds !== undefined) {
+        const scoped = result.clients.filter((c: any) =>
+          scopedClientIds.includes(c.id)
+        );
+        return successResponse(scoped, 200, {
+          total: scoped.length,
+          page: 1,
+          limit: 20,
+        });
       }
       return successResponse(result.clients, 200, result.meta);
     } catch (error) {
@@ -64,9 +70,10 @@ export async function GET(request: NextRequest) {
           _count: { invoices: 1, voiceNotes: 0, documentRequests: 1 },
         },
       ];
-      const filtered = scopedClientId
-        ? demoClients.filter((c) => c.id === scopedClientId)
-        : demoClients;
+      const filtered =
+        scopedClientIds !== undefined
+          ? demoClients.filter((c) => scopedClientIds.includes(c.id))
+          : demoClients;
       return successResponse(filtered, 200, { total: filtered.length, page: 1, limit: 20 });
     }
   } catch (error: any) {
@@ -81,8 +88,8 @@ export async function POST(request: NextRequest) {
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
-    if (user.role === "CLIENT") {
-      return errorResponse("Forbidden: clients cannot create client records", 403);
+    if (user.role !== "ADMIN") {
+      return errorResponse("Forbidden: only firm administrators can onboard new clients", 403);
     }
 
     const body = await request.json();

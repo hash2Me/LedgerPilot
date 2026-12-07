@@ -92,12 +92,23 @@ export function Sidebar() {
   const userEmail = session?.user?.email || "";
   const userRole = ((session?.user as any)?.role || "ADMIN") as string;
 
-  const visibleNavItems = navItems.filter((item) => {
-    if (userRole === "CLIENT") {
-      return item.href !== "/clients" && item.href !== "/voice-notes";
-    }
-    return true;
-  });
+  const visibleNavItems = navItems
+    .filter((item) => {
+      if (userRole === "CLIENT") {
+        return item.href !== "/clients" && item.href !== "/voice-notes";
+      }
+      return true;
+    })
+    .map((item) => {
+      if (userRole === "ACCOUNTANT") {
+        if (item.href === "/clients") return { ...item, label: "My Clients" };
+        if (item.href === "/invoices") return { ...item, label: "Staging Queue" };
+      }
+      if (userRole === "CLIENT" && item.href === "/invoices") {
+        return { ...item, label: "My Receipts" };
+      }
+      return item;
+    });
 
   function isActive(href: string) {
     if (href === "/dashboard") return pathname === "/dashboard";

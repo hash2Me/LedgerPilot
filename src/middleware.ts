@@ -23,6 +23,11 @@ export default withAuth(
       return NextResponse.redirect(new URL("/dashboard", req.url));
     }
 
+    // Restrict new-client onboarding to ADMIN only
+    if (role === "ACCOUNTANT" && pathname.startsWith("/clients/new")) {
+      return NextResponse.redirect(new URL("/clients", req.url));
+    }
+
     return NextResponse.next();
   },
   {
