@@ -7,6 +7,8 @@ export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
   const userName = session?.user?.name || "there";
   const firmId = (session?.user as any)?.firmId as string | undefined;
+  const userRole = ((session?.user as any)?.role || "ADMIN") as string;
+  const isClient = userRole === "CLIENT";
 
   let totalClients = 3;
   let pendingInvoices = 1;
@@ -129,19 +131,31 @@ export default async function DashboardPage() {
     },
   ];
 
+  const visibleStats = isClient
+    ? stats.filter(
+        (s) => s.label === "Pending Invoices" || s.label === "Open Doc Requests"
+      )
+    : stats;
+
+  const visibleQuickActions = isClient
+    ? quickActions.filter((a) => a.href !== "/voice-notes")
+    : quickActions;
+
   return (
     <div className="space-y-8">
       {/* Executive Welcome Banner */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E4E2DC] bg-obsidian-900 p-6 text-[#FAF9F6] shadow-sm sm:flex-row sm:items-center">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
-            Practice Overview
+            {isClient ? "Client Portal" : "Practice Overview"}
           </span>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
             Welcome back, {userName}
           </h2>
           <p className="mt-1 text-sm text-slate-300">
-            Review staged invoices, client document submissions, and consultation memos.
+            {isClient
+              ? "Submit requested tax documents, upload receipts, and ask compliance questions."
+              : "Review staged invoices, client document submissions, and consultation memos."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -149,20 +163,33 @@ export default async function DashboardPage() {
             href="/invoices"
             className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500"
           >
-            + Upload Invoice
+            {isClient ? "+ Upload Receipt" : "+ Upload Invoice"}
           </Link>
-          <Link
-            href="/clients/new"
-            className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-          >
-            + New Client
-          </Link>
+          {isClient ? (
+            <Link
+              href="/documents"
+              className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              View Doc Requests
+            </Link>
+          ) : (
+            <Link
+              href="/clients/new"
+              className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              + New Client
+            </Link>
+          )}
         </div>
       </div>
 
       {/* Stat cards grid */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => (
+      <div
+        className={`grid gap-4 sm:grid-cols-2 ${
+          isClient ? "xl:grid-cols-2" : "xl:grid-cols-4"
+        }`}
+      >
+        {visibleStats.map((stat) => (
           <Link
             key={stat.label}
             href={stat.href}
@@ -193,7 +220,7 @@ export default async function DashboardPage() {
           Core Workflows
         </h3>
         <div className="grid gap-4 md:grid-cols-2">
-          {quickActions.map((action) => (
+          {visibleQuickActions.map((action) => (
             <Link
               key={action.title}
               href={action.href}

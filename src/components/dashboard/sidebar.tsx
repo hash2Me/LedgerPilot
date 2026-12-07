@@ -92,6 +92,13 @@ export function Sidebar() {
   const userEmail = session?.user?.email || "";
   const userRole = ((session?.user as any)?.role || "ADMIN") as string;
 
+  const visibleNavItems = navItems.filter((item) => {
+    if (userRole === "CLIENT") {
+      return item.href !== "/clients" && item.href !== "/voice-notes";
+    }
+    return true;
+  });
+
   function isActive(href: string) {
     if (href === "/dashboard") return pathname === "/dashboard";
     return pathname.startsWith(href);
@@ -146,7 +153,7 @@ export function Sidebar() {
 
         {/* Navigation */}
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const active = isActive(item.href);
             return (
               <Link
