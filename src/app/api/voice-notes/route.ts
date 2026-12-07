@@ -9,6 +9,9 @@ export async function GET(request: NextRequest) {
     if (!user) {
       return errorResponse("Unauthorized", 401);
     }
+    if (user.role === "CLIENT") {
+      return errorResponse("Forbidden: voice notes are internal to firm staff", 403);
+    }
 
     const { searchParams } = new URL(request.url);
     const clientId = searchParams.get("clientId") || undefined;

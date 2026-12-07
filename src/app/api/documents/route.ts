@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { DocumentRequestService } from "@/lib/services/document-request.service";
+import { resolveClientIdForUser } from "@/lib/client-scope";
 import {
   createDocumentRequestSchema,
   DocumentRequestStatusEnum,
@@ -79,8 +80,9 @@ export async function GET(request: NextRequest) {
       return errorResponse("Unauthorized", 401);
     }
 
+    const scopedClientId = await resolveClientIdForUser(user);
     const { searchParams } = new URL(request.url);
-    const clientId = searchParams.get("clientId") || undefined;
+    const clientId = scopedClientId || searchParams.get("clientId") || undefined;
     const rawStatus = searchParams.get("status");
     const status = rawStatus
       ? DocumentRequestStatusEnum.parse(rawStatus)
@@ -124,6 +126,9 @@ export async function POST(request: NextRequest) {
     const user = await getCurrentUser();
     if (!user) {
       return errorResponse("Unauthorized", 401);
+    }
+    if (user.role === "CLIENT") {
+      return errorResponse("Forbidden: only firm staff can create document requests", 403);
     }
 
     const body = await request.json();

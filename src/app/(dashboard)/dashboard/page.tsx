@@ -2,14 +2,239 @@ import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { resolveClientIdForUser } from "@/lib/client-scope";
+
+export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
   const userName = session?.user?.name || "there";
-  const firmId = (session?.user as any)?.firmId as string | undefined;
+  const userEmail = session?.user?.email || "";
+  const userId = ((session?.user as any)?.id || "") as string;
+  const firmId = ((session?.user as any)?.firmId || "") as string;
   const userRole = ((session?.user as any)?.role || "ADMIN") as string;
   const isClient = userRole === "CLIENT";
 
+  if (isClient) {
+    const clientId = await resolveClientIdForUser({
+      id: userId,
+      email: userEmail,
+      firmId,
+      role: userRole,
+    });
+
+    let companyName = "Nexus Dynamics LLC";
+    let taxEntity = "S_CORP";
+    let accountStatus = "ACTIVE";
+    let advisorName = "Marcus Vance";
+    let myPendingInvoices = 1;
+    let myApprovedInvoices = 0;
+    let myOpenDocRequests = 1;
+
+    if (clientId && firmId && !firmId.startsWith("demo-")) {
+      try {
+        const [clientRecord, pendingCount, approvedCount, docCount] =
+          await Promise.all([
+            prisma.client.findUnique({
+              where: { id: clientId },
+              include: {
+                assignedUser: { select: { fullName: true } },
+              },
+            }),
+            prisma.invoice.count({
+              where: { clientId, stagingStatus: "PENDING" },
+            }),
+            prisma.invoice.count({
+              where: { clientId, stagingStatus: "APPROVED" },
+            }),
+            prisma.documentRequest.count({
+              where: { clientId, status: { not: "VERIFIED" } },
+            }),
+          ]);
+
+        if (clientRecord) {
+          companyName = clientRecord.companyName;
+          taxEntity = clientRecord.taxEntity;
+          accountStatus = clientRecord.status;
+          advisorName = clientRecord.assignedUser?.fullName || "Apex CPA Team";
+        }
+        myPendingInvoices = pendingCount;
+        myApprovedInvoices = approvedCount;
+        myOpenDocRequests = docCount;
+      } catch {
+        // Retain demo client-scoped defaults when database is offline
+      }
+    }
+
+    const clientStats = [
+      {
+        label: "Action Required: Docs",
+        value: String(myOpenDocRequests),
+        href: "/documents",
+        bgColor: "bg-amber-50",
+        textColor: "text-amber-800",
+        iconColor: "text-amber-600",
+        icon: (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+        ),
+      },
+      {
+        label: "Receipts Under Review",
+        value: String(myPendingInvoices),
+        href: "/invoices",
+        bgColor: "bg-teal-50",
+        textColor: "text-teal-800",
+        iconColor: "text-teal-700",
+        icon: (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+        ),
+      },
+      {
+        label: "Approved Entries",
+        value: String(myApprovedInvoices),
+        href: "/invoices",
+        bgColor: "bg-emerald-50",
+        textColor: "text-emerald-800",
+        iconColor: "text-emerald-700",
+        icon: (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        ),
+      },
+    ];
+
+    const clientActions = [
+      {
+        title: "Upload Receipt or Invoice",
+        desc: "Drag and drop PDFs or receipt photos for your CPA to categorize and book.",
+        href: "/invoices",
+        cta: "Upload & View My Receipts",
+        tag: "AI Extraction",
+      },
+      {
+        title: "Submit Requested Documents",
+        desc: "Check open document requests from your accountant and upload tax files.",
+        href: "/documents",
+        cta: "Open Document Checklist",
+        tag: "Tax Packet",
+      },
+      {
+        title: "Ask Tax & Compliance Guide",
+        desc: "Get instant answers on 1099s, filing deadlines, and deductible expenses.",
+        href: "/tax-assistant",
+        cta: "Launch Tax Assistant",
+        tag: "24/7 Support",
+      },
+    ];
+
+    return (
+      <div className="space-y-8">
+        {/* Client Portal Banner */}
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E4E2DC] bg-obsidian-900 p-6 text-[#FAF9F6] shadow-sm sm:flex-row sm:items-center">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
+                Client Portal
+              </span>
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-slate-200">
+                {companyName} &middot; {taxEntity.replace("_", "-")} &middot; {accountStatus}
+              </span>
+            </div>
+            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-white">
+              Welcome back, {userName}
+            </h2>
+            <p className="mt-1 text-sm text-slate-300">
+              Your dedicated advisor: <span className="font-medium text-white">{advisorName}</span>. Upload receipts or submit requested tax documents below.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Link
+              href="/invoices"
+              className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500"
+            >
+              + Upload Receipt
+            </Link>
+            <Link
+              href="/documents"
+              className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              View Doc Requests
+            </Link>
+          </div>
+        </div>
+
+        {/* Client-scoped stat cards */}
+        <div className="grid gap-4 sm:grid-cols-3">
+          {clientStats.map((stat) => (
+            <Link
+              key={stat.label}
+              href={stat.href}
+              className="rounded-2xl border border-[#E4E2DC] bg-white p-6 shadow-[0_1px_3px_rgba(11,21,24,0.04)] transition-all hover:border-emerald-500/50 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    {stat.label}
+                  </p>
+                  <p className={`mt-2 font-mono text-3xl font-bold tabular-nums ${stat.textColor}`}>
+                    {stat.value}
+                  </p>
+                </div>
+                <div
+                  className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.bgColor} ${stat.iconColor}`}
+                >
+                  {stat.icon}
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        {/* Client Portal Workflows */}
+        <div>
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-500">
+            Your Portal Actions
+          </h3>
+          <div className="grid gap-4 md:grid-cols-3">
+            {clientActions.map((action) => (
+              <Link
+                key={action.title}
+                href={action.href}
+                className="group flex flex-col justify-between rounded-2xl border border-[#E4E2DC] bg-white p-6 shadow-[0_1px_3px_rgba(11,21,24,0.04)] transition-all hover:border-emerald-600/50 hover:shadow-md"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-base font-bold text-[#0B1518] group-hover:text-emerald-800">
+                      {action.title}
+                    </h4>
+                    <span className="rounded-full border border-[#E4E2DC] bg-[#F7F6F2] px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                      {action.tag}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-sm text-slate-500">{action.desc}</p>
+                </div>
+                <span className="mt-4 inline-flex items-center text-xs font-semibold text-emerald-700">
+                  {action.cta} &rarr;
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ──────────────────────────────────────────────
+  // Firm / Accountant / Admin View
+  // ──────────────────────────────────────────────
   let totalClients = 3;
   let pendingInvoices = 1;
   let totalVoiceNotes = 1;
@@ -131,31 +356,19 @@ export default async function DashboardPage() {
     },
   ];
 
-  const visibleStats = isClient
-    ? stats.filter(
-        (s) => s.label === "Pending Invoices" || s.label === "Open Doc Requests"
-      )
-    : stats;
-
-  const visibleQuickActions = isClient
-    ? quickActions.filter((a) => a.href !== "/voice-notes")
-    : quickActions;
-
   return (
     <div className="space-y-8">
       {/* Executive Welcome Banner */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E4E2DC] bg-obsidian-900 p-6 text-[#FAF9F6] shadow-sm sm:flex-row sm:items-center">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
-            {isClient ? "Client Portal" : "Practice Overview"}
+            Practice Overview
           </span>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-white">
             Welcome back, {userName}
           </h2>
           <p className="mt-1 text-sm text-slate-300">
-            {isClient
-              ? "Submit requested tax documents, upload receipts, and ask compliance questions."
-              : "Review staged invoices, client document submissions, and consultation memos."}
+            Review staged invoices, client document submissions, and consultation memos.
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -163,33 +376,20 @@ export default async function DashboardPage() {
             href="/invoices"
             className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500"
           >
-            {isClient ? "+ Upload Receipt" : "+ Upload Invoice"}
+            + Upload Invoice
           </Link>
-          {isClient ? (
-            <Link
-              href="/documents"
-              className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-            >
-              View Doc Requests
-            </Link>
-          ) : (
-            <Link
-              href="/clients/new"
-              className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
-            >
-              + New Client
-            </Link>
-          )}
+          <Link
+            href="/clients/new"
+            className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+          >
+            + New Client
+          </Link>
         </div>
       </div>
 
       {/* Stat cards grid */}
-      <div
-        className={`grid gap-4 sm:grid-cols-2 ${
-          isClient ? "xl:grid-cols-2" : "xl:grid-cols-4"
-        }`}
-      >
-        {visibleStats.map((stat) => (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((stat) => (
           <Link
             key={stat.label}
             href={stat.href}
@@ -220,7 +420,7 @@ export default async function DashboardPage() {
           Core Workflows
         </h3>
         <div className="grid gap-4 md:grid-cols-2">
-          {visibleQuickActions.map((action) => (
+          {quickActions.map((action) => (
             <Link
               key={action.title}
               href={action.href}

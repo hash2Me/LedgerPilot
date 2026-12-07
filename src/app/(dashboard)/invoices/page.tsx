@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -41,6 +42,10 @@ interface ClientOption {
 }
 
 export default function InvoicesPage() {
+  const { data: session } = useSession();
+  const userRole = ((session?.user as any)?.role || "ADMIN") as string;
+  const isClient = userRole === "CLIENT";
+
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string>("");
@@ -173,22 +178,24 @@ export default function InvoicesPage() {
             Automated vision extraction, line-item classification, and human-in-the-loop review.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-            Assign To Client:
-          </label>
-          <select
-            value={selectedClientId}
-            onChange={(e) => setSelectedClientId(e.target.value)}
-            className="rounded-lg border border-[#DFDDD4] bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
-          >
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.companyName} ({c.taxEntity})
-              </option>
-            ))}
-          </select>
-        </div>
+        {!isClient && (
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Assign To Client:
+            </label>
+            <select
+              value={selectedClientId}
+              onChange={(e) => setSelectedClientId(e.target.value)}
+              className="rounded-lg border border-[#DFDDD4] bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+            >
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.companyName} ({c.taxEntity})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Success / Error Banners */}
@@ -377,7 +384,7 @@ export default function InvoicesPage() {
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2">
-                        {inv.stagingStatus === "PENDING" && (
+                        {!isClient && inv.stagingStatus === "PENDING" && (
                           <>
                             <button
                               onClick={() => handleQuickStatusUpdate(inv.id, "APPROVED")}

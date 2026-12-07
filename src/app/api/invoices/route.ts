@@ -1,23 +1,26 @@
 import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { InvoiceService } from "@/lib/services/invoice.service";
+import { resolveClientIdForUser } from "@/lib/client-scope";
 import { createInvoiceSchema } from "@/lib/validations/invoice.schema";
 import { successResponse, errorResponse } from "@/lib/api-response";
 
 export async function GET(request: NextRequest) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return errorResponse("Unauthorized", 401);
+  }
+
+  const scopedClientId = await resolveClientIdForUser(user);
+  const { searchParams } = new URL(request.url);
+  const requestedClientId = searchParams.get("clientId") || undefined;
+  const clientId = scopedClientId || requestedClientId;
+  const stagingStatus = (searchParams.get("status") as any) || undefined;
+  const search = searchParams.get("search") || undefined;
+  const page = searchParams.get("page") ? parseInt(searchParams.get("page")!, 10) : 1;
+  const limit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!, 10) : 20;
+
   try {
-    const user = await getCurrentUser();
-    if (!user) {
-      return errorResponse("Unauthorized", 401);
-    }
-
-    const { searchParams } = new URL(request.url);
-    const clientId = searchParams.get("clientId") || undefined;
-    const stagingStatus = (searchParams.get("status") as any) || undefined;
-    const search = searchParams.get("search") || undefined;
-    const page = searchParams.get("page") ? parseInt(searchParams.get("page")!, 10) : 1;
-    const limit = searchParams.get("limit") ? parseInt(searchParams.get("limit")!, 10) : 20;
-
     const result = await InvoiceService.getInvoices(user.firmId, {
       clientId,
       stagingStatus,
@@ -76,7 +79,10 @@ export async function GET(request: NextRequest) {
         client: { id: "c-3", companyName: "Green Leaf Organics", taxEntity: "SOLE_PROP" },
       },
     ];
-    return successResponse(demoInvoices, 200, { total: 3, page: 1, limit: 20 });
+    const filtered = clientId
+      ? demoInvoices.filter((inv) => inv.client.id === clientId)
+      : demoInvoices;
+    return successResponse(filtered, 200, { total: filtered.length, page: 1, limit: 20 });
   }
 }
 
