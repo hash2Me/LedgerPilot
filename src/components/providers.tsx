@@ -1,13 +1,12 @@
 "use client";
 
 import { SessionProvider } from "next-auth/react";
+import { ToastProvider } from "@/components/ui/toast";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
-      {children}
-      {/* Toast notification portal — will be replaced with a proper Toaster component later */}
-      <div id="toast-portal" />
+      <ToastProvider>{children}</ToastProvider>
     </SessionProvider>
   );
 }

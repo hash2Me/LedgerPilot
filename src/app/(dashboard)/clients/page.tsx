@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Badge } from "@/components/ui/badge";
+import { TableSkeleton } from "@/components/ui/skeleton";
 
 interface ClientRecord {
   id: string;
@@ -173,8 +174,8 @@ export default function ClientsPage() {
           <tbody className="divide-y divide-slate-100">
             {isLoading ? (
               <tr>
-                <td colSpan={6} className="px-6 py-12 text-center text-sm text-slate-400">
-                  Loading clients...
+                <td colSpan={6} className="p-0">
+                  <TableSkeleton rows={4} />
                 </td>
               </tr>
             ) : filtered.length === 0 ? (

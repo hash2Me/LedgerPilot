@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { TableSkeleton } from "@/components/ui/skeleton";
 
 interface DocumentRequestRecord {
   id: string;
@@ -289,6 +290,27 @@ export default function DocumentsPage() {
         </div>
       )}
 
+      {/* Completion Progress Bar */}
+      {requests.length > 0 && (
+        <div className="rounded-xl border border-[#E4E2DC] bg-white p-4 shadow-2xs">
+          <div className="mb-2 flex items-center justify-between text-xs">
+            <span className="font-semibold text-[#0B1518]">
+              Document Verification Progress
+            </span>
+            <span className="font-mono font-semibold text-emerald-700">
+              {verifiedCount} of {requests.length} Verified (
+              {Math.round((verifiedCount / requests.length) * 100)}%)
+            </span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFECE5]">
+            <div
+              className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+              style={{ width: `${Math.round((verifiedCount / requests.length) * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Filter Tabs & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#E4E2DC] pb-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -342,8 +364,8 @@ export default function DocumentsPage() {
           <tbody className="divide-y divide-slate-100 text-sm">
             {isLoading ? (
               <tr>
-                <td colSpan={6} className="px-6 py-12 text-center text-slate-400">
-                  Loading document requests...
+                <td colSpan={6} className="p-0">
+                  <TableSkeleton rows={4} />
                 </td>
               </tr>
             ) : filteredRequests.length === 0 ? (
@@ -354,13 +376,21 @@ export default function DocumentsPage() {
               </tr>
             ) : (
               filteredRequests.map((req) => {
-                const dueStr = req.dueDate
-                  ? new Date(req.dueDate).toLocaleDateString("en-US", {
+                const dueDateObj = req.dueDate ? new Date(req.dueDate) : null;
+                const dueStr = dueDateObj
+                  ? dueDateObj.toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
                       year: "numeric",
                     })
                   : "No deadline";
+                const daysLeft = dueDateObj
+                  ? Math.ceil((dueDateObj.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+                  : null;
+                const isUrgent =
+                  req.status !== "VERIFIED" && daysLeft !== null && daysLeft <= 7;
+                const isOverdue =
+                  req.status !== "VERIFIED" && daysLeft !== null && daysLeft < 0;
 
                 return (
                   <tr key={req.id} className="hover:bg-[#FAF9F6] transition-colors">
@@ -382,7 +412,18 @@ export default function DocumentsPage() {
                       <Badge variant={statusVariant[req.status]}>{req.status}</Badge>
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap text-slate-600 text-xs">
-                      {dueStr}
+                      <div className="flex items-center gap-2">
+                        <span>{dueStr}</span>
+                        {isOverdue ? (
+                          <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                            Overdue
+                          </span>
+                        ) : isUrgent ? (
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                            Due Soon
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap text-xs">
                       {req.submittedFileUrl ? (

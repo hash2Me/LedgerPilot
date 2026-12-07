@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
+import { TableSkeleton } from "@/components/ui/skeleton";
 
 interface InvoiceItem {
   id: string;
@@ -43,10 +45,12 @@ interface ClientOption {
 
 export default function InvoicesPage() {
   const { data: session } = useSession();
+  const { toast } = useToast();
   const userRole = ((session?.user as any)?.role || "ADMIN") as string;
   const isClient = userRole === "CLIENT";
 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
@@ -117,11 +121,13 @@ export default function InvoicesPage() {
 
       const newInvoice: Invoice = result.data.invoice;
       setInvoices((prev) => [newInvoice, ...prev]);
-      setSuccessBanner(
-        `Successfully extracted invoice from "${newInvoice.vendorName}" ($${Number(newInvoice.totalAmount).toFixed(2)}) into Staging Queue!`
-      );
+      const msg = `Extracted "${newInvoice.vendorName}" ($${Number(newInvoice.totalAmount).toFixed(2)}) into Staging Queue.`;
+      setSuccessBanner(msg);
+      toast(msg, "success");
     } catch (err: any) {
-      setErrorBanner(err.message || "An unexpected error occurred during upload.");
+      const errMsg = err.message || "An unexpected error occurred during upload.";
+      setErrorBanner(errMsg);
+      toast(errMsg, "error");
     } finally {
       setIsUploading(false);
       setUploadStatusMsg("");
@@ -148,9 +154,38 @@ export default function InvoicesPage() {
       setInvoices((prev) =>
         prev.map((inv) => (inv.id === id ? { ...inv, stagingStatus: status } : inv))
       );
+      toast(`Invoice marked as ${status}.`, status === "APPROVED" ? "success" : "info");
     } catch (err: any) {
-      alert(err.message);
+      toast(err.message || "Failed to update staging status", "error");
     }
+  };
+
+  const handleBulkApprove = async () => {
+    if (selectedIds.length === 0) return;
+    await Promise.all(selectedIds.map((id) => handleQuickStatusUpdate(id, "APPROVED")));
+    setSelectedIds([]);
+  };
+
+  const handleExportCsv = () => {
+    const headers = ["Vendor", "Invoice #", "Client", "Date", "Category", "Total", "Status"];
+    const rows = filteredInvoices.map((inv) => [
+      `"${inv.vendorName.replace(/"/g, '""')}"`,
+      `"${inv.invoiceNumber || ""}"`,
+      `"${inv.client?.companyName || ""}"`,
+      new Date(inv.transactionDate).toISOString().slice(0, 10),
+      `"${inv.category || ""}"`,
+      Number(inv.totalAmount).toFixed(2),
+      inv.stagingStatus,
+    ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ledgerpilot-invoices-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("Exported filtered invoices to CSV.", "success");
   };
 
   // Filtered invoices
@@ -303,26 +338,52 @@ export default function InvoicesPage() {
           ))}
         </div>
 
-        <div className="relative">
+        <div className="flex flex-wrap items-center gap-2">
+          {!isClient && selectedIds.length > 0 && (
+            <Button size="sm" onClick={handleBulkApprove}>
+              Approve Selected ({selectedIds.length})
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={handleExportCsv}>
+            Export CSV
+          </Button>
           <input
             type="text"
             placeholder="Search vendor, invoice #..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full sm:w-64 rounded-lg border border-[#DFDDD4] bg-white px-3 py-1.5 text-xs text-[#0B1518] focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+            className="w-full sm:w-56 rounded-lg border border-[#DFDDD4] bg-white px-3 py-1.5 text-xs text-[#0B1518] focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600"
           />
         </div>
       </div>
 
       {/* Staging Queue Table */}
-      <div className="overflow-hidden rounded-xl border border-[#E4E2DC] bg-white shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-[#E4E2DC] bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-[#FAF9F6]">
             <tr>
+              {!isClient && (
+                <th className="w-10 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all invoices"
+                    checked={
+                      filteredInvoices.length > 0 &&
+                      selectedIds.length === filteredInvoices.length
+                    }
+                    onChange={(e) =>
+                      setSelectedIds(
+                        e.target.checked ? filteredInvoices.map((i) => i.id) : []
+                      )
+                    }
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                  />
+                </th>
+              )}
               <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Invoice / Vendor</th>
               <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Client</th>
               <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Date</th>
-              <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Total</th>
+              <th className="px-5 py-3 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">Total</th>
               <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Category</th>
               <th className="px-5 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider">Status</th>
               <th className="px-5 py-3 text-right text-xs font-semibold text-slate-600 uppercase tracking-wider">Actions</th>
@@ -331,14 +392,14 @@ export default function InvoicesPage() {
           <tbody className="divide-y divide-slate-100 bg-white text-sm">
             {isLoading ? (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
-                  Loading invoices...
+                <td colSpan={isClient ? 7 : 8} className="p-0">
+                  <TableSkeleton rows={4} />
                 </td>
               </tr>
             ) : filteredInvoices.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center text-slate-400">
-                  No invoices found in this view. Upload one above to get started!
+                <td colSpan={isClient ? 7 : 8} className="px-6 py-12 text-center text-slate-400">
+                  No invoices found in this view. Upload a receipt or invoice above to run AI extraction.
                 </td>
               </tr>
             ) : (
@@ -349,11 +410,46 @@ export default function InvoicesPage() {
                   month: "short",
                   day: "numeric",
                 });
+                let confidenceScore: number | null = null;
+                if (inv.aiRawResponse) {
+                  try {
+                    const parsed = JSON.parse(inv.aiRawResponse);
+                    if (typeof parsed?.confidenceScore === "number") {
+                      confidenceScore = parsed.confidenceScore;
+                    }
+                  } catch {
+                    // ignore malformed JSON
+                  }
+                }
 
                 return (
                   <tr key={inv.id} className="hover:bg-[#FAF9F6]/80 transition-colors">
+                    {!isClient && (
+                      <td className="px-4 py-3.5">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${inv.vendorName}`}
+                          checked={selectedIds.includes(inv.id)}
+                          onChange={(e) =>
+                            setSelectedIds((prev) =>
+                              e.target.checked
+                                ? [...prev, inv.id]
+                                : prev.filter((id) => id !== inv.id)
+                            )
+                          }
+                          className="h-4 w-4 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                        />
+                      </td>
+                    )}
                     <td className="px-5 py-3.5">
-                      <div className="font-semibold text-[#0B1518]">{inv.vendorName}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-[#0B1518]">{inv.vendorName}</span>
+                        {confidenceScore !== null && (
+                          <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">
+                            {confidenceScore}%
+                          </span>
+                        )}
+                      </div>
                       <div className="text-xs text-slate-400 font-mono">{inv.invoiceNumber || "No Ref #"}</div>
                     </td>
                     <td className="px-5 py-3.5">
@@ -361,8 +457,9 @@ export default function InvoicesPage() {
                       <div className="text-xs text-slate-400">{inv.client?.taxEntity}</div>
                     </td>
                     <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">{dateStr}</td>
-                    <td className="px-5 py-3.5 font-semibold text-[#0B1518] whitespace-nowrap">
-                      ${totalNum.toFixed(2)} <span className="text-xs text-slate-400 font-normal">{inv.currency}</span>
+                    <td className="px-5 py-3.5 text-right font-mono font-semibold tabular-nums text-[#0B1518] whitespace-nowrap">
+                      ${totalNum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
+                      <span className="text-xs text-slate-400 font-normal">{inv.currency}</span>
                     </td>
                     <td className="px-5 py-3.5">
                       <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">

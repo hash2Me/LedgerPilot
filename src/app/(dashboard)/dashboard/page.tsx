@@ -31,9 +31,37 @@ export default async function DashboardPage() {
     let myApprovedInvoices = 0;
     let myOpenDocRequests = 1;
 
+    let recentDocs: Array<{
+      id: string;
+      title: string;
+      status: string;
+      dueDate: string | null;
+    }> = [
+      {
+        id: "demo-dr-1",
+        title: "2026 Q3 Payroll Summary & 1099 Contractor Roster",
+        status: "REQUESTED",
+        dueDate: "2026-12-15",
+      },
+    ];
+
+    let recentInvoices: Array<{
+      id: string;
+      vendorName: string;
+      totalAmount: string;
+      stagingStatus: string;
+    }> = [
+      {
+        id: "demo-inv-1",
+        vendorName: "Amazon Web Services, Inc.",
+        totalAmount: "$1,420.50",
+        stagingStatus: "PENDING",
+      },
+    ];
+
     if (clientId && firmId && !firmId.startsWith("demo-")) {
       try {
-        const [clientRecord, pendingCount, approvedCount, docCount] =
+        const [clientRecord, pendingCount, approvedCount, docCount, docsList, invList] =
           await Promise.all([
             prisma.client.findUnique({
               where: { id: clientId },
@@ -50,6 +78,23 @@ export default async function DashboardPage() {
             prisma.documentRequest.count({
               where: { clientId, status: { not: "VERIFIED" } },
             }),
+            prisma.documentRequest.findMany({
+              where: { clientId },
+              orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+              take: 4,
+              select: { id: true, title: true, status: true, dueDate: true },
+            }),
+            prisma.invoice.findMany({
+              where: { clientId },
+              orderBy: { transactionDate: "desc" },
+              take: 4,
+              select: {
+                id: true,
+                vendorName: true,
+                totalAmount: true,
+                stagingStatus: true,
+              },
+            }),
           ]);
 
         if (clientRecord) {
@@ -61,6 +106,21 @@ export default async function DashboardPage() {
         myPendingInvoices = pendingCount;
         myApprovedInvoices = approvedCount;
         myOpenDocRequests = docCount;
+        recentDocs = docsList.map((d) => ({
+          id: d.id,
+          title: d.title,
+          status: d.status,
+          dueDate: d.dueDate ? d.dueDate.toISOString().slice(0, 10) : null,
+        }));
+        recentInvoices = invList.map((i) => ({
+          id: i.id,
+          vendorName: i.vendorName,
+          totalAmount: `$${Number(i.totalAmount).toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}`,
+          stagingStatus: i.stagingStatus,
+        }));
       } catch {
         // Retain demo client-scoped defaults when database is offline
       }
@@ -198,6 +258,83 @@ export default async function DashboardPage() {
           ))}
         </div>
 
+        {/* Live Client Checklists */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-[#E4E2DC] bg-white p-6 shadow-[0_1px_3px_rgba(11,21,24,0.04)]">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#0B1518]">
+                Document Checklist
+              </h3>
+              <Link href="/documents" className="text-xs font-semibold text-emerald-700 hover:underline">
+                Open Portal &rarr;
+              </Link>
+            </div>
+            <div className="space-y-3">
+              {recentDocs.map((doc) => (
+                <Link
+                  key={doc.id}
+                  href="/documents"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#E4E2DC] bg-[#FAF9F6] p-3.5 transition-colors hover:border-emerald-500/40"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#0B1518]">{doc.title}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {doc.dueDate ? `Due ${doc.dueDate}` : "No due date"}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      doc.status === "VERIFIED"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : doc.status === "SUBMITTED"
+                        ? "bg-teal-50 text-teal-700"
+                        : "bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    {doc.status}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#E4E2DC] bg-white p-6 shadow-[0_1px_3px_rgba(11,21,24,0.04)]">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#0B1518]">
+                Recent Receipts &amp; Invoices
+              </h3>
+              <Link href="/invoices" className="text-xs font-semibold text-emerald-700 hover:underline">
+                View All &rarr;
+              </Link>
+            </div>
+            <div className="space-y-3">
+              {recentInvoices.map((inv) => (
+                <Link
+                  key={inv.id}
+                  href={`/invoices/${inv.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#E4E2DC] bg-[#FAF9F6] p-3.5 transition-colors hover:border-emerald-500/40"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#0B1518]">{inv.vendorName}</p>
+                    <p className="mt-0.5 font-mono text-xs text-slate-600 tabular-nums">{inv.totalAmount}</p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      inv.stagingStatus === "APPROVED"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : inv.stagingStatus === "REJECTED"
+                        ? "bg-rose-50 text-rose-700"
+                        : "bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    {inv.stagingStatus}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {/* Client Portal Workflows */}
         <div>
           <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-500">
@@ -244,18 +381,29 @@ export default async function DashboardPage() {
         role: userRole,
       })) || [];
 
-    let assignedClients = [
+    let assignedClients: Array<{
+      id: string;
+      companyName: string;
+      taxEntity: string;
+      status: string;
+      pendingCount: number;
+      openDocCount: number;
+    }> = [
       {
         id: "c-1",
         companyName: "Nexus Dynamics LLC",
         taxEntity: "S_CORP",
         status: "ACTIVE",
+        pendingCount: 1,
+        openDocCount: 1,
       },
       {
         id: "c-3",
         companyName: "Green Leaf Organics",
         taxEntity: "SOLE_PROP",
         status: "ONBOARDING",
+        pendingCount: 0,
+        openDocCount: 0,
       },
     ];
     let myStagingCount = 1;
@@ -272,6 +420,14 @@ export default async function DashboardPage() {
               companyName: true,
               taxEntity: true,
               status: true,
+              invoices: {
+                where: { stagingStatus: "PENDING" },
+                select: { id: true },
+              },
+              documentRequests: {
+                where: { status: { not: "VERIFIED" } },
+                select: { id: true },
+              },
             },
             orderBy: { companyName: "asc" },
           }),
@@ -293,7 +449,14 @@ export default async function DashboardPage() {
           }),
         ]);
 
-        assignedClients = clientsList;
+        assignedClients = clientsList.map((c) => ({
+          id: c.id,
+          companyName: c.companyName,
+          taxEntity: c.taxEntity,
+          status: c.status,
+          pendingCount: c.invoices.length,
+          openDocCount: c.documentRequests.length,
+        }));
         myStagingCount = invCount;
         myDocFollowUps = docCount;
         myBillableHours = Number(voiceAgg._sum.billableHours || 0);
@@ -471,16 +634,23 @@ export default async function DashboardPage() {
               <Link
                 key={client.id}
                 href={`/clients/${client.id}`}
-                className="flex items-center justify-between rounded-2xl border border-[#E4E2DC] bg-white p-5 shadow-[0_1px_3px_rgba(11,21,24,0.04)] transition-all hover:border-emerald-600/50 hover:shadow-md"
+                className="flex items-center justify-between gap-4 rounded-2xl border border-[#E4E2DC] bg-white p-5 shadow-[0_1px_3px_rgba(11,21,24,0.04)] transition-all hover:border-emerald-600/50 hover:shadow-md"
               >
                 <div>
                   <p className="font-bold text-[#0B1518]">{client.companyName}</p>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Entity: {client.taxEntity.replace("_", "-")}
+                    {client.taxEntity.replace("_", "-")} &middot;{" "}
+                    <span className="font-medium text-amber-700">
+                      {client.pendingCount} pending invoice{client.pendingCount === 1 ? "" : "s"}
+                    </span>{" "}
+                    &middot;{" "}
+                    <span className="font-medium text-slate-700">
+                      {client.openDocCount} open doc{client.openDocCount === 1 ? "" : "s"}
+                    </span>
                   </p>
                 </div>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                     client.status === "ACTIVE"
                       ? "bg-emerald-50 text-emerald-700"
                       : "bg-amber-50 text-amber-700"
@@ -535,22 +705,96 @@ export default async function DashboardPage() {
   let totalVoiceNotes = 1;
   let openDocRequests = 2;
 
+  let firmQueue: Array<{
+    id: string;
+    title: string;
+    subtitle: string;
+    status: string;
+    href: string;
+  }> = [
+    {
+      id: "demo-inv-1",
+      title: "Amazon Web Services, Inc. — $1,420.50",
+      subtitle: "Nexus Dynamics LLC · Staged Invoice",
+      status: "PENDING",
+      href: "/invoices/demo-inv-1",
+    },
+    {
+      id: "demo-dr-2",
+      title: "Silicon Valley Bank October Statement",
+      subtitle: "Blue Harbor Logistics Inc · Needs CPA Verification",
+      status: "SUBMITTED",
+      href: "/documents",
+    },
+  ];
+
+  let teamWorkload = [
+    { name: "Marcus Vance", role: "Staff Accountant", clients: 2 },
+    { name: "Sarah Jenkins, CPA", role: "Managing Partner", clients: 1 },
+  ];
+
   if (firmId && !firmId.startsWith("demo-")) {
     try {
-      const [cCount, iCount, vCount, dCount] = await Promise.all([
-        prisma.client.count({ where: { firmId } }),
-        prisma.invoice.count({
-          where: { client: { firmId }, stagingStatus: "PENDING" },
-        }),
-        prisma.voiceNote.count({ where: { client: { firmId } } }),
-        prisma.documentRequest.count({
-          where: { client: { firmId }, status: { not: "VERIFIED" } },
-        }),
-      ]);
+      const [cCount, iCount, vCount, dCount, pendingInvs, submittedDocs, staffList] =
+        await Promise.all([
+          prisma.client.count({ where: { firmId } }),
+          prisma.invoice.count({
+            where: { client: { firmId }, stagingStatus: "PENDING" },
+          }),
+          prisma.voiceNote.count({ where: { client: { firmId } } }),
+          prisma.documentRequest.count({
+            where: { client: { firmId }, status: { not: "VERIFIED" } },
+          }),
+          prisma.invoice.findMany({
+            where: { client: { firmId }, stagingStatus: "PENDING" },
+            take: 3,
+            orderBy: { createdAt: "desc" },
+            include: { client: { select: { companyName: true } } },
+          }),
+          prisma.documentRequest.findMany({
+            where: { client: { firmId }, status: { not: "VERIFIED" } },
+            take: 3,
+            orderBy: { createdAt: "desc" },
+            include: { client: { select: { companyName: true } } },
+          }),
+          prisma.user.findMany({
+            where: { firmId, role: { in: ["ADMIN", "ACCOUNTANT"] } },
+            select: {
+              fullName: true,
+              role: true,
+              _count: { select: { assignedClients: true } },
+            },
+          }),
+        ]);
       totalClients = cCount;
       pendingInvoices = iCount;
       totalVoiceNotes = vCount;
       openDocRequests = dCount;
+
+      firmQueue = [
+        ...pendingInvs.map((inv) => ({
+          id: inv.id,
+          title: `${inv.vendorName} — $${Number(inv.totalAmount).toFixed(2)}`,
+          subtitle: `${inv.client.companyName} · Staged Invoice`,
+          status: inv.stagingStatus,
+          href: `/invoices/${inv.id}`,
+        })),
+        ...submittedDocs.map((doc) => ({
+          id: doc.id,
+          title: doc.title,
+          subtitle: `${doc.client.companyName} · Document Request`,
+          status: doc.status,
+          href: "/documents",
+        })),
+      ].slice(0, 4);
+
+      if (staffList.length > 0) {
+        teamWorkload = staffList.map((u) => ({
+          name: u.fullName,
+          role: u.role === "ADMIN" ? "Managing Partner" : "Staff Accountant",
+          clients: u._count.assignedClients,
+        }));
+      }
     } catch {
       // Retain demo summary counts when database is offline
     }
@@ -663,7 +907,7 @@ export default async function DashboardPage() {
             Welcome back, {userName}
           </h2>
           <p className="mt-1 text-sm text-slate-300">
-            Review staged invoices, client document submissions, and consultation memos.
+            Review staged invoices, client document submissions, and consultation memos across your firm.
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -707,6 +951,62 @@ export default async function DashboardPage() {
             </div>
           </Link>
         ))}
+      </div>
+
+      {/* Firm Activity & Team Workload */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="rounded-2xl border border-[#E4E2DC] bg-white p-6 shadow-[0_1px_3px_rgba(11,21,24,0.04)] lg:col-span-2">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[#0B1518]">
+              Pending Staging &amp; Verification Queue
+            </h3>
+            <Link href="/invoices" className="text-xs font-semibold text-emerald-700 hover:underline">
+              Open Queue &rarr;
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {firmQueue.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#E4E2DC] bg-[#FAF9F6] p-3.5 transition-colors hover:border-emerald-500/40"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#0B1518]">{item.title}</p>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">{item.subtitle}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                  {item.status}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E4E2DC] bg-white p-6 shadow-[0_1px_3px_rgba(11,21,24,0.04)]">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[#0B1518]">Team Workload</h3>
+            <Link href="/settings" className="text-xs font-semibold text-emerald-700 hover:underline">
+              Firm Roster &rarr;
+            </Link>
+          </div>
+          <div className="space-y-3">
+            {teamWorkload.map((member) => (
+              <div
+                key={member.name}
+                className="flex items-center justify-between rounded-xl border border-[#E4E2DC] bg-[#FAF9F6] px-3.5 py-3"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-[#0B1518]">{member.name}</p>
+                  <p className="text-xs text-slate-500">{member.role}</p>
+                </div>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-800">
+                  {member.clients} client{member.clients === 1 ? "" : "s"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Quick Workflows */}

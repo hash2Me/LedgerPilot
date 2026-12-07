@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
@@ -87,10 +87,45 @@ export function Sidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [pendingInvCount, setPendingInvCount] = useState<number>(0);
+  const [openDocCount, setOpenDocCount] = useState<number>(0);
 
   const userName = session?.user?.name || "User";
   const userEmail = session?.user?.email || "";
   const userRole = ((session?.user as any)?.role || "ADMIN") as string;
+
+  useEffect(() => {
+    let mounted = true;
+    async function loadBadges() {
+      try {
+        const [invRes, docRes] = await Promise.all([
+          fetch("/api/invoices"),
+          fetch("/api/documents"),
+        ]);
+        if (mounted && invRes.ok) {
+          const invJson = await invRes.json();
+          const pending = (invJson.data || []).filter(
+            (i: any) => i.stagingStatus === "PENDING"
+          ).length;
+          setPendingInvCount(pending);
+        }
+        if (mounted && docRes.ok) {
+          const docJson = await docRes.json();
+          const open = (docJson.data || []).filter(
+            (d: any) => d.status !== "VERIFIED"
+          ).length;
+          setOpenDocCount(open);
+        }
+      } catch {
+        // Ignore badge fetch errors
+      }
+    }
+    loadBadges();
+    return () => {
+      mounted = false;
+    };
+  }, [pathname]);
 
   const visibleNavItems = navItems
     .filter((item) => {
@@ -139,48 +174,76 @@ export function Sidebar() {
 
       {/* Dark Obsidian Rail */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/10 bg-obsidian-900 text-slate-200 transition-transform lg:static lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-white/10 bg-obsidian-900 text-slate-200 transition-all duration-200 lg:static lg:translate-x-0 ${
+          collapsed ? "lg:w-20" : "w-64"
+        } ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         {/* Branding */}
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-sm">
+        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
+          <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-sm">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
                 <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
                 <path d="M8 10h8" />
                 <path d="M8 14h4" />
               </svg>
             </div>
-            <span className="text-base font-bold tracking-tight text-[#FAF9F6]">
-              LedgerPilot
-            </span>
+            {!collapsed && (
+              <span className="truncate text-base font-bold tracking-tight text-[#FAF9F6]">
+                LedgerPilot
+              </span>
+            )}
           </Link>
-          <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-            CPA
-          </span>
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            className="hidden rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white lg:inline-flex"
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              {collapsed ? (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+              ) : (
+                <path strokeLinecap="round" strokeLinejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+              )}
+            </svg>
+          </button>
         </div>
 
         {/* Navigation */}
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {visibleNavItems.map((item) => {
             const active = isActive(item.href);
+            const badgeCount =
+              item.href === "/invoices"
+                ? pendingInvCount
+                : item.href === "/documents"
+                ? openDocCount
+                : 0;
+
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                title={collapsed ? item.label : undefined}
+                className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
                   active
                     ? "border border-emerald-500/25 bg-emerald-500/15 text-emerald-300 shadow-sm"
                     : "border border-transparent text-slate-400 hover:bg-white/5 hover:text-[#FAF9F6]"
                 }`}
               >
-                <span className={active ? "text-emerald-400" : "text-slate-500"}>
-                  {item.icon}
+                <span className="flex items-center gap-3 overflow-hidden">
+                  <span className={`shrink-0 ${active ? "text-emerald-400" : "text-slate-500"}`}>
+                    {item.icon}
+                  </span>
+                  {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
-                {item.label}
+                {!collapsed && badgeCount > 0 && (
+                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                    {badgeCount}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -192,26 +255,30 @@ export function Sidebar() {
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 text-sm font-bold text-emerald-300">
               {userName.charAt(0).toUpperCase()}
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-[#FAF9F6]">
-                {userName}
-              </p>
-              <p className="truncate text-[11px] text-slate-400">
-                {userRole} · {userEmail}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => signOut({ callbackUrl: "/login" })}
-              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
-              title="Sign out"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            </button>
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-[#FAF9F6]">
+                  {userName}
+                </p>
+                <p className="truncate text-[11px] text-slate-400">
+                  {userRole} · {userEmail}
+                </p>
+              </div>
+            )}
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={() => signOut({ callbackUrl: "/login" })}
+                className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                title="Sign out"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
       </aside>
