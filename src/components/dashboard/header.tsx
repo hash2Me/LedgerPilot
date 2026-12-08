@@ -43,6 +43,9 @@ export function Header() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
+  const [quickClients, setQuickClients] = useState<Array<{ id: string; companyName: string; taxEntity: string }>>([]);
+  const [quickInvoices, setQuickInvoices] = useState<Array<{ id: string; vendorName: string; totalAmount: number | string }>>([]);
+  const [searchLoaded, setSearchLoaded] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const userName = session?.user?.name || "User";
@@ -86,6 +89,47 @@ export function Header() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (!cmdOpen || searchLoaded) return;
+    let active = true;
+    async function loadPaletteRecords() {
+      try {
+        const [invRes, cliRes] = await Promise.all([
+          fetch("/api/invoices"),
+          userRole !== "CLIENT" ? fetch("/api/clients") : Promise.resolve(null),
+        ]);
+        if (active && invRes.ok) {
+          const invJson = await invRes.json();
+          setQuickInvoices((invJson.data || []).slice(0, 20));
+        }
+        if (active && cliRes && cliRes.ok) {
+          const cliJson = await cliRes.json();
+          setQuickClients((cliJson.data || []).slice(0, 20));
+        }
+      } catch {
+        // Non-blocking quick search
+      } finally {
+        if (active) setSearchLoaded(true);
+      }
+    }
+    loadPaletteRecords();
+    return () => {
+      active = false;
+    };
+  }, [cmdOpen, searchLoaded, userRole]);
+
+  const normalizedQuery = cmdQuery.trim().toLowerCase();
+  const matchedClients = normalizedQuery
+    ? quickClients
+        .filter((c) => c.companyName.toLowerCase().includes(normalizedQuery))
+        .slice(0, 4)
+    : [];
+  const matchedInvoices = normalizedQuery
+    ? quickInvoices
+        .filter((i) => i.vendorName.toLowerCase().includes(normalizedQuery))
+        .slice(0, 4)
+    : [];
 
   return (
     <>
@@ -213,7 +257,7 @@ export function Header() {
                 autoFocus
                 value={cmdQuery}
                 onChange={(e) => setCmdQuery(e.target.value)}
-                placeholder="Jump to a workspace page..."
+                placeholder="Search pages, clients, or invoice vendors..."
                 className="w-full text-sm text-[#0B1518] placeholder-slate-400 focus:outline-none"
               />
               <button
@@ -224,28 +268,64 @@ export function Header() {
                 ESC
               </button>
             </div>
-            <div className="max-h-72 overflow-y-auto p-2">
-              {commands.length === 0 ? (
+            <div className="max-h-80 overflow-y-auto p-2 space-y-1">
+              {commands.length === 0 &&
+              matchedClients.length === 0 &&
+              matchedInvoices.length === 0 ? (
                 <p className="px-3 py-6 text-center text-xs text-slate-500">
-                  No matching pages found.
+                  No matching pages, clients, or invoices found.
                 </p>
               ) : (
-                commands.map((cmd) => (
-                  <button
-                    key={cmd.href}
-                    type="button"
-                    onClick={() => {
-                      setCmdOpen(false);
-                      router.push(cmd.href);
-                    }}
-                    className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-[#0B1518] transition-colors hover:bg-emerald-50 hover:text-emerald-900"
-                  >
-                    <span className="font-medium">{cmd.label}</span>
-                    <span className="rounded-full border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                      {cmd.tag}
-                    </span>
-                  </button>
-                ))
+                <>
+                  {commands.map((cmd) => (
+                    <button
+                      key={cmd.href}
+                      type="button"
+                      onClick={() => {
+                        setCmdOpen(false);
+                        router.push(cmd.href);
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-[#0B1518] transition-colors hover:bg-emerald-50 hover:text-emerald-900"
+                    >
+                      <span className="font-medium">{cmd.label}</span>
+                      <span className="rounded-full border border-[#E4E2DC] bg-[#F7F6F2] px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                        {cmd.tag}
+                      </span>
+                    </button>
+                  ))}
+                  {matchedClients.map((client) => (
+                    <button
+                      key={`cli-${client.id}`}
+                      type="button"
+                      onClick={() => {
+                        setCmdOpen(false);
+                        router.push(`/clients/${client.id}`);
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-[#0B1518] transition-colors hover:bg-emerald-50 hover:text-emerald-900"
+                    >
+                      <span className="font-medium">{client.companyName}</span>
+                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                        Client &middot; {client.taxEntity.replace("_", "-")}
+                      </span>
+                    </button>
+                  ))}
+                  {matchedInvoices.map((inv) => (
+                    <button
+                      key={`inv-${inv.id}`}
+                      type="button"
+                      onClick={() => {
+                        setCmdOpen(false);
+                        router.push(`/invoices/${inv.id}`);
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm text-[#0B1518] transition-colors hover:bg-emerald-50 hover:text-emerald-900"
+                    >
+                      <span className="font-medium">{inv.vendorName}</span>
+                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
+                        Invoice &middot; ${Number(inv.totalAmount).toFixed(2)}
+                      </span>
+                    </button>
+                  ))}
+                </>
               )}
             </div>
           </div>

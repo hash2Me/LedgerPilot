@@ -1,6 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma";
+import { getAuthSecret } from "@/lib/auth-secret";
 import bcrypt from "bcryptjs";
 
 /**
@@ -11,7 +12,7 @@ import bcrypt from "bcryptjs";
  * role and firmId on the session object.
  */
 export const authOptions: NextAuthOptions = {
-  secret: process.env.NEXTAUTH_SECRET || "ledgerpilot-super-secret-jwt-key-2026-development",
+  secret: getAuthSecret(),
   session: {
     strategy: "jwt",
   },

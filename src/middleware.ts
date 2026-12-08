@@ -1,5 +1,6 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
+import { getAuthSecret } from "@/lib/auth-secret";
 
 /**
  * NextAuth middleware — protects all dashboard & portal routes
@@ -31,9 +32,7 @@ export default withAuth(
     return NextResponse.next();
   },
   {
-    secret:
-      process.env.NEXTAUTH_SECRET ||
-      "ledgerpilot-super-secret-jwt-key-2026-development",
+    secret: getAuthSecret(),
     pages: {
       signIn: "/login",
     },

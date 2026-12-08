@@ -203,14 +203,23 @@ export default function InvoiceDetailPage({
     );
   }
 
-  // Parse confidence score if available
+  // Parse confidence score and extraction metadata if available
   let confidenceScore = 95;
+  let isSimulated = false;
+  let extractionMethod: string | null = null;
   try {
     if (invoice.aiRawResponse) {
       const parsed = JSON.parse(invoice.aiRawResponse);
       if (parsed.confidenceScore) confidenceScore = parsed.confidenceScore;
+      if (typeof parsed.isSimulated === "boolean") isSimulated = parsed.isSimulated;
+      if (parsed.extractionMethod) extractionMethod = parsed.extractionMethod;
     }
   } catch (e) {}
+
+  const isPdfDocument =
+    Boolean(invoice.fileUrl) &&
+    (invoice.fileUrl.startsWith("data:application/pdf") ||
+      /\.pdf(\?|$)/i.test(invoice.fileUrl));
 
   const inputCls =
     "w-full rounded-lg border border-[#DFDDD4] bg-white px-3 py-2 text-sm text-[#0B1518] focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600";
@@ -245,6 +254,12 @@ export default function InvoiceDetailPage({
           <Badge variant={confidenceScore > 90 ? "success" : "info"}>
             AI Confidence: {confidenceScore}%
           </Badge>
+          {isSimulated && (
+            <Badge variant="warning">Simulated Demo Extraction</Badge>
+          )}
+          {!isSimulated && extractionMethod && (
+            <Badge variant="info">Method: {extractionMethod}</Badge>
+          )}
         </div>
       </div>
 
@@ -267,12 +282,20 @@ export default function InvoiceDetailPage({
           <Card title="Source Document">
             <div className="overflow-hidden rounded-lg border border-[#E4E2DC] bg-slate-950 flex items-center justify-center min-h-[500px] max-h-[700px] p-2">
               {invoice.fileUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={invoice.fileUrl}
-                  alt="Invoice source document"
-                  className="max-h-[680px] w-auto object-contain rounded"
-                />
+                isPdfDocument ? (
+                  <iframe
+                    src={invoice.fileUrl}
+                    title="Invoice PDF document"
+                    className="h-[640px] w-full rounded bg-white"
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={invoice.fileUrl}
+                    alt="Invoice source document"
+                    className="max-h-[680px] w-auto object-contain rounded"
+                  />
+                )
               ) : (
                 <div className="text-center text-slate-400 p-6">
                   <p>No document image available</p>

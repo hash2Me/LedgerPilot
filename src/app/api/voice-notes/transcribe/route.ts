@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { VoiceMemoService } from "@/lib/services/voice-memo.service";
 import { successResponse, errorResponse } from "@/lib/api-response";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { Prisma } from "@prisma/client";
 
 export const maxDuration = 60; // Allow 60 seconds for STT and LLM extraction
@@ -12,6 +13,17 @@ export async function POST(request: NextRequest) {
     const user = await getCurrentUser();
     if (!user) {
       return errorResponse("Unauthorized", 401);
+    }
+
+    const rateLimit = checkRateLimit(`voice-transcribe:${user.id}`, {
+      limit: 15,
+      windowMs: 60_000,
+    });
+    if (!rateLimit.allowed) {
+      return errorResponse(
+        `Transcription rate limit exceeded. Try again in ${rateLimit.retryAfterSeconds}s.`,
+        429
+      );
     }
 
     const formData = await request.formData();

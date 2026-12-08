@@ -1,14 +1,17 @@
 import { prisma } from "@/lib/prisma";
+import { isDemoModeEnabled } from "@/lib/auth-secret";
 
 interface ScopeUser {
   id: string;
   email: string;
   firmId: string;
   role: string;
+  clientId?: string | null;
 }
 
 /**
  * Resolves the single Client ID associated with a CLIENT-role user.
+ * Prefers an explicit User.clientId link before falling back to email-domain matching.
  * Returns `undefined` for ADMIN / ACCOUNTANT users.
  */
 export async function resolveClientIdForUser(
@@ -18,12 +21,27 @@ export async function resolveClientIdForUser(
     return undefined;
   }
 
+  if (user.clientId) {
+    return user.clientId;
+  }
+
   // Demo fallback mode
-  if (user.firmId.startsWith("demo-") || user.id === "usr-client") {
+  if (
+    isDemoModeEnabled() &&
+    (user.firmId.startsWith("demo-") || user.id === "usr-client")
+  ) {
     return "c-1"; // Nexus Dynamics LLC (alex@nexusdynamics.io)
   }
 
   try {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { clientId: true },
+    });
+    if (dbUser?.clientId) {
+      return dbUser.clientId;
+    }
+
     const clients = await prisma.client.findMany({
       where: { firmId: user.firmId },
       select: { id: true, companyName: true },
@@ -50,7 +68,7 @@ export async function resolveClientIdForUser(
 
     return clients[0].id;
   } catch {
-    return "c-1";
+    return isDemoModeEnabled() ? "c-1" : undefined;
   }
 }
 
@@ -73,7 +91,10 @@ export async function resolveScopedClientIds(
   }
 
   if (user.role === "ACCOUNTANT") {
-    if (user.firmId.startsWith("demo-") || user.id === "usr-accountant") {
+    if (
+      isDemoModeEnabled() &&
+      (user.firmId.startsWith("demo-") || user.id === "usr-accountant")
+    ) {
       // Marcus Vance is assigned to Nexus Dynamics LLC (c-1) and Green Leaf Organics (c-3)
       return ["c-1", "c-3"];
     }
@@ -85,7 +106,7 @@ export async function resolveScopedClientIds(
       });
       return assigned.map((c) => c.id);
     } catch {
-      return ["c-1", "c-3"];
+      return isDemoModeEnabled() ? ["c-1", "c-3"] : [];
     }
   }
 

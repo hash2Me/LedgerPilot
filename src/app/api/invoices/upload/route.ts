@@ -2,7 +2,10 @@ import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { InvoiceService } from "@/lib/services/invoice.service";
 import { AiExtractorService } from "@/lib/services/ai-extractor.service";
+import { StorageService } from "@/lib/services/storage.service";
+import { AuditService } from "@/lib/services/audit.service";
 import { successResponse, errorResponse } from "@/lib/api-response";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 
 export const maxDuration = 60; // Allow sufficient time for vision LLM processing
@@ -12,6 +15,17 @@ export async function POST(request: NextRequest) {
     const user = await getCurrentUser();
     if (!user) {
       return errorResponse("Unauthorized", 401);
+    }
+
+    const rateLimit = checkRateLimit(`invoice-upload:${user.id}`, {
+      limit: 20,
+      windowMs: 60_000,
+    });
+    if (!rateLimit.allowed) {
+      return errorResponse(
+        `Upload rate limit exceeded. Try again in ${rateLimit.retryAfterSeconds}s.`,
+        429
+      );
     }
 
     const formData = await request.formData();
@@ -49,20 +63,20 @@ export async function POST(request: NextRequest) {
       clientId = defaultClient.id;
     }
 
-    // Convert file to Base64 for the AI Vision pipeline
+    // Convert file to Base64 for the AI pipeline and upload to StorageService
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     const base64Data = buffer.toString("base64");
 
-    // Construct preview URL (using data URI for immediate, zero-storage preview)
-    const filePreviewUrl = `data:${file.type};base64,${base64Data}`;
-
-    // Run AI OCR & Information Extraction Pipeline
-    const extractedData = await AiExtractorService.extractFromInvoice(
-      base64Data,
-      file.type,
-      file.name
-    );
+    const [{ fileUrl, storageProvider }, extractedData] = await Promise.all([
+      StorageService.uploadFile({
+        buffer,
+        mimeType: file.type,
+        fileName: file.name,
+        folder: `${user.firmId}/${clientId}`,
+      }),
+      AiExtractorService.extractFromInvoice(base64Data, file.type, file.name),
+    ]);
 
     // Save to Database via InvoiceService in PENDING staging status
     const invoice = await InvoiceService.createInvoice(
@@ -76,10 +90,13 @@ export async function POST(request: NextRequest) {
         totalAmount: extractedData.totalAmount,
         currency: extractedData.currency,
         category: extractedData.category,
-        fileUrl: filePreviewUrl,
+        fileUrl,
         stagingStatus: "PENDING",
         aiRawResponse: JSON.stringify({
           confidenceScore: extractedData.confidenceScore,
+          isSimulated: extractedData.isSimulated,
+          extractionMethod: extractedData.extractionMethod,
+          storageProvider,
           extractedAt: new Date().toISOString(),
           originalFileName: file.name,
         }),
@@ -87,6 +104,20 @@ export async function POST(request: NextRequest) {
       },
       user.id
     );
+
+    await AuditService.log({
+      firmId: user.firmId,
+      userId: user.id,
+      action: "INVOICE_UPLOADED",
+      entityType: "Invoice",
+      entityId: invoice.id,
+      metadata: {
+        fileName: file.name,
+        extractionMethod: extractedData.extractionMethod,
+        isSimulated: extractedData.isSimulated,
+        storageProvider,
+      },
+    });
 
     return successResponse(
       {

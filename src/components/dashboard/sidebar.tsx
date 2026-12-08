@@ -99,23 +99,11 @@ export function Sidebar() {
     let mounted = true;
     async function loadBadges() {
       try {
-        const [invRes, docRes] = await Promise.all([
-          fetch("/api/invoices"),
-          fetch("/api/documents"),
-        ]);
-        if (mounted && invRes.ok) {
-          const invJson = await invRes.json();
-          const pending = (invJson.data || []).filter(
-            (i: any) => i.stagingStatus === "PENDING"
-          ).length;
-          setPendingInvCount(pending);
-        }
-        if (mounted && docRes.ok) {
-          const docJson = await docRes.json();
-          const open = (docJson.data || []).filter(
-            (d: any) => d.status !== "VERIFIED"
-          ).length;
-          setOpenDocCount(open);
+        const res = await fetch("/api/dashboard/counts");
+        if (mounted && res.ok) {
+          const json = await res.json();
+          setPendingInvCount(Number(json.data?.pendingInvoices ?? 0));
+          setOpenDocCount(Number(json.data?.openDocuments ?? 0));
         }
       } catch {
         // Ignore badge fetch errors

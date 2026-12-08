@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { InvoiceService } from "@/lib/services/invoice.service";
+import { AuditService } from "@/lib/services/audit.service";
+import { StorageService } from "@/lib/services/storage.service";
 import { updateInvoiceStagingSchema } from "@/lib/validations/invoice.schema";
 import { successResponse, errorResponse } from "@/lib/api-response";
 import { prisma } from "@/lib/prisma";
@@ -22,7 +24,10 @@ export async function GET(
       return errorResponse("Invoice not found", 404);
     }
 
-    return successResponse(invoice);
+    const accessibleUrl = await StorageService.resolveAccessibleUrl(
+      invoice.fileUrl
+    );
+    return successResponse({ ...invoice, fileUrl: accessibleUrl });
   } catch (error) {
     console.warn("GET /api/invoices/[id] DB lookup failed, returning demo item:", error);
     const demoInvoice = {
@@ -69,6 +74,19 @@ export async function PATCH(
       validatedData.stagingStatus,
       validatedData
     );
+
+    await AuditService.log({
+      firmId: user.firmId,
+      userId: user.id,
+      action: `INVOICE_${validatedData.stagingStatus}`,
+      entityType: "Invoice",
+      entityId: id,
+      metadata: {
+        vendorName: validatedData.vendorName,
+        totalAmount: validatedData.totalAmount,
+        category: validatedData.category,
+      },
+    });
 
     return successResponse(updated);
   } catch (error: any) {
